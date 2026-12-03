@@ -1,0 +1,331 @@
+# Classwise — Implementation Plan
+
+**Repository:** `ClassWise/`  
+**Audience:** Codex and other coding agents, project owner  
+**Status:** Planning complete; application implementation not yet verified.  
+**Strategy:** Backend foundation first, then vertical slices (database → secure API → tests → frontend → integration). Public pages can be delivered early without compromising backend dependencies.
+
+## 1. Starting point and authority
+
+The project owner has confirmed that the `ClassWise` folder already exists and `git init` has already been performed. Do not initialize Git again. The presence of source files, installed dependencies, cloud resources and actual documentation in the local repository is not independently verified. Inspect the workspace using ordinary file-reading tools only; do not run Git to inspect it.
+
+Read root `AGENTS.md` first. The following project documents are located in `ClassWise/docs/` (paths relative to repository root):
+
+| Document | Responsibility |
+| --- | --- |
+| `docs/PROJECT_OVERVIEW.md` | Product goals and scope |
+| `docs/TECH_STACK.md` | MERN stack, proposed libraries and technical conventions |
+| `docs/FEATURES.md` | Current functional requirements, permissions and acceptance criteria |
+| `docs/DATABASE_DESIGN.md` | MongoDB data model, indexes, relationships and integrity |
+| `docs/FRONTEND_DESIGN_SPEC.md` | Actual Figma design handoff and implementation constraints |
+| `docs/DEPLOYMENT.md` | Netlify, Render, Atlas and deployment/security requirements |
+| `docs/IMPLEMENTATION_PLAN.md` | This roadmap, task status and completion gates |
+
+Latest owner decisions override outdated statements: three active login roles (Super Admin, School Admin, Teacher), no student account or self-service portal in the MVP. Basic staff-managed student records remain mandatory. School Admin creates academic structure, student enrollments and teacher assignments by the current proposed permission model. Teachers manage authorized academic data, not unrestricted student registration or class creation. Class-teacher and subject-teacher permissions are assignments, not extra login roles. Do not silently finalize unresolved policies.
+
+**Design rule:** Use the existing [Classwise Figma file](https://www.figma.com/design/8oqVSgBUHh4ui16dwXXRHJ) and `FRONTEND_DESIGN_SPEC.md`. Reproduce approved frames faithfully. For required screens with no approved frame, derive layouts from the existing public/auth/dashboard shells, typography, colors, spacing, tables, forms, cards and navigation. Do not wait for a design for every page, redesign the theme, or use screenshots as the interactive UI. The landing mobile frame is unfinished; adapt it, while preserving the verified mobile login. Do not implement extra features merely because a mockup shows them.
+
+**Budget:** Target ₹0 additional service costs within free-tier limits. React/Vite/JavaScript, Node/Express, MongoDB Atlas M0/Mongoose, JWT/bcrypt and PDFKit are the core stack. Netlify frontend and Render backend. External AI is optional; provider, email delivery and authentication lifecycle remain open until approved. No paid services or live deployment without permission.
+
+## 2. Mandatory owner-controlled Git workflow
+
+**Codex must not execute any Git command without the project owner's explicit permission.** This applies even to read-only commands (`git status`, `git diff`, `git log`, `git branch`, `git check-ignore`, `git ls-files`, etc.), initialization, Git aliases, commands hidden inside scripts, extensions, automation and other tools that invoke Git. Do not bypass the restriction using GitHub APIs, `gh`, MCP tools, GUI actions or direct manipulation of `.git/` internals. Inspect ordinary source files and use non-Git tools for workspace review. Check package scripts before running them; do not invoke scripts that perform unauthorized Git operations.
+
+**The owner personally performs all commits, staging, pushes, branch creation/switching, PR creation/merging and other repository/history/remote operations.** Codex may suggest commands in text or prepare a proposed commit message, but must not execute these actions. Permission for a specific read-only check does not authorize another command or any write action. Git setup is already done; never reinitialize it.
+
+Codex may create/edit normal source files, `.gitignore`, `.env.example`, documentation, manifests and tests as authorized by the current phase. Creating `.gitignore` does not require executing Git. Verify ignore patterns by reading them; ask the owner to run Git checks and share sanitized results when actual tracked/ignored status must be confirmed. Do not claim that secrets are untracked merely because ignore patterns exist. Example owner-run checks: `git status --short`, `git check-ignore frontend/.env backend/.env`, `git ls-files` (filenames only; never disclose secrets). If a secret is tracked or leaked, stop affected work and advise owner-led rotation and remediation. Never alter history yourself.
+
+At each phase handoff, report files changed, actual non-Git checks, outstanding owner-run Git verification and a suggested commit message if useful. The owner decides when to commit/push. No phase completion depends on Codex making a commit.
+
+## 3. Execution protocol and progress
+
+- Work only on the phase/task requested by the owner; do not automatically proceed to the next phase. Inspect existing files before changes and preserve user work.
+- At the start of a phase, identify prerequisites, relevant docs, concrete tasks, affected models/pages/API operations, risks and unresolved decisions. Use the actual repository's package scripts; proposed paths below are not evidence of existing code.
+- Implement each vertical slice in small testable steps. Prioritize server-side authentication, tenant scoping and assignment permissions before exposing protected UI. Use synthetic fixtures for tests and demos.
+- Use `[ ]` for pending tasks and `[x]` only for owner-confirmed or actually verified work. If blocked, append `BLOCKED: reason / required action` to the unchecked item. Do not mark incomplete implementation or untested workflows done. A phase can be partial even if its UI exists.
+- Document test commands actually run, results, skipped checks, configuration prerequisites and remaining problems. Do not claim successful integration from mock data alone. Keep a short log in §9 and update phase status after verified work.
+- Obtain owner approval for policy decisions that affect academic results, security, data retention, provider costs or scope. Continue independent tasks when possible; never hard-code arbitrary grades or eligibility rules.
+- Stop at each phase gate and provide a handoff. Owner approval is needed to move to another phase, create cloud resources, run any Git command, use real credentials or deploy. Do not ask the owner to paste secrets in chat; they configure them privately.
+
+## 4. Roadmap and dependencies
+
+| Phase | Module | Depends on | Status |
+| --- | --- | --- | --- |
+| 1 | Project setup and backend foundation | Existing folder | Partial — folder/Git init confirmed only |
+| 2 | Public website and demo requests | 1 | Not started |
+| 3 | Authentication and security | 1 | Not started |
+| 4 | Super Admin | 2 demo inbox, 3 | Not started |
+| 5 | School Admin academic setup | 4 | Not started |
+| 6 | Teacher workspace | 5 | Not started |
+| 7 | Attendance | 5, 6 | Not started |
+| 8 | Examinations, marks and results | 5, 6 | Not started |
+| 9 | Report cards | 8, 7 for attendance summary | Not started |
+| 10 | Analytics and AI | 7, 8, 9 for reviewed report remarks | Not started |
+| 11 | Responsive UI and accessibility polish | 2–10 | Not started |
+| 12 | Final testing and authorized deployment | 1–11 | Not started |
+
+Implement progressively: earlier dashboards can show genuine empty/unavailable states for modules not yet integrated. Phase 11 is final polishing, not permission to postpone accessibility or responsive behavior in earlier phases. Phase 12 is final testing, not the first time tests are written.
+
+## 5. Detailed phases
+
+### Phase 1 — Project setup and backend foundation
+
+**Goal:** A secure, runnable local foundation, without reinitializing Git. Read AGENTS, stack, database, deployment and design specifications. Do not run Git commands.
+
+- [x] Existing `ClassWise/` directory created by owner (owner-confirmed).
+- [x] Git repository initialized by owner (owner-confirmed; no agent verification using Git).
+- [ ] Inspect ordinary workspace files; verify root `AGENTS.md` and all seven docs under `docs/`. Preserve existing code/configuration and report missing files.
+- [ ] Create/update root `.gitignore` **before** dependency installation or real env files. Include nested env variants except `.env.example`, dependencies, build/coverage, logs, keys, database dumps and generated report outputs. Preserve legitimate assets and lockfiles.
+- [ ] Establish `frontend/` and `backend/` (or reconcile existing layout); choose consistent npm package setup, compatible Node runtime and lockfiles based on TECH_STACK. No unnecessary dependencies. Review scripts for indirect Git actions.
+- [ ] Set up React + Vite, React Router, shared CSS variables, typography, baseline layouts and API client; install only libraries required for current tasks.
+- [ ] Set up Express modular structure, configuration, validation, safe error handling, security headers, logging redaction, bounded request sizes and baseline rate limiting; no credentials in output.
+- [ ] Create sanitized `frontend/.env.example` and `backend/.env.example`. If creating local `.env` placeholders, do not overwrite existing files. Owner privately supplies `MONGODB_URI`, signing keys and other required secrets. Validate required config at startup; conditional AI configuration must not block core functionality.
+- [ ] Prepare Mongoose connection and controlled pooling. Owner provisions/authorizes Atlas M0, app-scoped user, network restrictions and isolated development/test databases; use TLS and verify database identity. No broad network allowlist or live seed without approval.
+- [ ] Establish `/api/health` (proposed documented readiness contract; no sensitive diagnostics), local API prefix and Vite proxy; test connection/failure behavior. Use `APP_ORIGIN` and `VITE_API_BASE_URL` per DEPLOYMENT; avoid conflicting aliases.
+- [ ] Configure linting/formatting and test harness (Vitest/Supertest and applicable frontend testing tools); isolated replica-set-compatible test DB for transactions. Add README local startup and owner-only setup steps, not actual secrets.
+- [ ] Verify frontend and backend startup, production frontend build, health endpoint, safe invalid-config failure and real isolated DB connection. Review ignore rules; ask owner for authorized manual Git verification of private files and examples.
+
+**Gate:** Local frontend reaches real backend; backend connects to intended isolated database; health and error tests pass; secrets remain private. If Atlas credentials or owner-run Git checks are missing, keep those tasks pending and report blockers. No accounts or school data needed yet.
+
+### Phase 2 — Public website and request demo (F01)
+
+**Dependencies:** Phase 1; public route contract and approved marketing content.
+
+- [ ] Implement public layout, landing desktop and responsive mobile adaptation from Figma `9:2`; preserve public visual hierarchy, CTA patterns and approved content. Resolve unsupported claims, trust strip, FAQ, pricing and contact destinations; no fabricated endorsements or dead links presented as working.
+- [ ] Implement Request Demo `15:2` and Confirmation `15:56`; required fields: full name, work email, institution, role; optional school size and priorities. Dropdown options and retention policy need approval.
+- [ ] Add `demoRequests` model, bounded validation, abuse/rate limiting and public submit operation (proposed `POST /api/demo-requests`). Store valid requests only, avoid student data; prevent accidental duplicate submission and retain form values on error.
+- [ ] Connect form to API, show success only after persistence, add loading/error states and confirmation navigation. No email success claims unless configured and tested.
+- [ ] Link Login to its planned route when implemented; during this phase do not fake authentication. Add not-found fallback and approved anchors; defer undefined legal/pricing/help content until owner approves.
+- [ ] Test desktop/mobile, keyboard use, required/invalid fields, malformed payload, throttling, success persistence and failure recovery. Verify public endpoint does not reveal requests.
+
+**Gate:** A fictional school can submit a valid request and see real confirmation. No public school registration/signup; internal inquiry handling follows Phase 4.
+
+### Phase 3 — Authentication and security (F02, F15)
+
+**Dependencies:** Phase 1; confirm JWT lifetime, cookie/session strategy, revocation, activation/recovery mechanism and optional email before affected implementation.
+
+- [ ] Build `schools`, `users`, applicable `auditEvents` foundation and conditional `authTokens` only as needed; unique normalized account identifiers, allowed role enum, bcrypt hashing, valid school association. No student credentials.
+- [ ] Define server auth middleware, role guards, verified tenant identity, disabled-account/suspended-school checks, input validation and safe denial by default. Prevent client role/school spoofing; establish CSRF/origin protections for selected cookie flow.
+- [ ] Implement login, logout, current-session/current-user operations (proposed `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`); rotate/revoke/expire sessions according to approved lifecycle. Generic login failures, rate limit, no plaintext credentials.
+- [ ] Provide controlled initial Super Admin provisioning using environment-guarded owner-approved workflow; no fixed production passwords. Do not execute against a real database without approval.
+- [ ] Implement common `/login` using actual desktop `26:32` and mobile `26:93` designs, password visibility toggle, accessible form, loading/error states, role-specific redirect and protected route shell.
+- [ ] Implement derived activation/set-password, forgot/reset password pages and matching backend actions when workflow approved; use short-lived single-use tokens, hashed token storage where applicable, neutral account-existence response. Verify delivery via approved channel; never pretend email works.
+- [ ] Test login/logout/expired or invalid session, unauthorized roles, school suspension/account deactivation including old sessions, token misuse, brute-force controls, cookie/CSRF/origin behavior and cross-tenant rejection. Use controlled fixtures; no student role route.
+
+**Gate:** All three roles can authenticate through approved setup and reach their allowed workspace shell; unauthorized access denied server-side. Pending recovery/activation decisions explicitly block those tasks, not unrelated implementation.
+
+### Phase 4 — Super Admin (F03 and demo request handling)
+
+**Dependencies:** Phase 3; Phase 2 for inquiry list. Confirm institution identifiers, onboarding fields, activation delivery and account status rules.
+
+- [ ] Implement platform overview aggregates and school list/search/filter/detail operations, scoped to Super Admin (proposed `/api/platform/schools`, `/api/platform/overview`). Avoid individual student data and revenue/billing metrics.
+- [ ] Implement register school, update permitted institution fields and provision School Admin account linked to school. Use uniqueness validation, atomicity for multi-record provisioning, audit actor/time and safe retries.
+- [ ] Implement school activation/suspension with confirmation, audit and immediate access denial even for existing sessions. Preserve all academic history; no destructive tenant deletion.
+- [ ] Implement minimal demo inquiry list/details/status workflow from stored requests if approved (new/contacted/closed proposed); no automatic email/calendar booking or self-service signup.
+- [ ] Build derived Super Admin dashboard, schools list, registration form, school details, administrator management and inquiry pages using existing app shell. Account/settings controls limited to approved functionality.
+- [ ] Test school A/B creation and isolation, duplicate identifiers, failed provisioning rollback, status transitions, unauthorized callers and dashboard counts. Verify public users cannot read inquiries.
+
+**Gate:** Super Admin can onboard a fictional school and grant its principal controlled login access; suspended school cannot access protected APIs. No billing or unrestricted academic browsing.
+
+### Phase 5 — School Admin academic setup (F04–F07)
+
+**Dependencies:** Phase 4; confirm session, enrollment, class/section naming, role and assignment policies.
+
+- [ ] Implement `academicSessions`, `classes`, `subjects`, `teacherAssignments`, `students`, `enrollments` per DATABASE_DESIGN. Use tenant-scoped queries, indexes, date/session validation and integrity checks. Preserve history; archive referenced records instead of deleting them.
+- [ ] Create school admin operations for academic sessions, classes/sections, subjects, teacher accounts and assignments, basic student profiles and enrollments. Proposed API groups `/api/admin/sessions`, `/classes`, `/subjects`, `/teachers`, `/students`, `/assignments` under `/api/admin`.
+- [ ] Implement teacher onboarding/deactivation, assignment creation/edit, class-teacher vs subject permissions, enrollment creation and approved transfer/correction behavior. No teacher creation of classes or enrollment unless owner explicitly changes policy.
+- [ ] Build actual School Admin Overview (`30:163`), Students Management (`33:253`) and Student Details (`34:526`) frames. Derive class/section, session, subject, teacher, assignment and create/edit/detail forms from established patterns. Wire real data, search, filters, paging and actionable navigation; dashboard metrics from authorized data or truthful empty states.
+- [ ] Test duplicate email/admission/class/enrollment rules, cross-school ID spoofing and references, concurrent uniqueness, enrollment history/transfer rollback, archived/inactive records, assignments and session switches. Staff-managed student records only; no student accounts.
+
+**Gate:** Principal can set up school academic structure, register students and staff, assign a teacher to a class/subject and see school-scoped dashboard data. Two-school negative tests pass.
+
+### Phase 6 — Teacher workspace (F08)
+
+**Dependencies:** Phase 5; confirm class/subject access matrix and report authorization before exposing complete academic records.
+
+- [ ] Implement authorized teacher overview, assignment list, class roster and student detail read operations (proposed `/api/teacher/classes`, `/api/teacher/classes/:classId/students`, `/api/teacher/students/:studentId`); scope by school, session, assignment and relevant dates. Enforce access on direct IDs, search, aggregation and nested data.
+- [ ] Build derived Teacher Dashboard, My Classes, class details/roster, assigned-student directory and individual student details. Reuse admin shell/table/detail patterns with role-appropriate navigation.
+- [ ] Show enrollment and available permitted academic summaries; later phases integrate real attendance, marks, reports and AI. Do not fabricate grades or enabled buttons for missing workflows. Link student details and class roster to the same eventual academic data sources.
+- [ ] Test class teacher vs subject teacher, unassigned class, another school, revoked assignment and inactive account; check roster consistency and role redirects. No separate teacher-owned student copies.
+
+**Gate:** An assigned teacher can sign in, select a class and open an authorized student profile without any student login. Unauthorized profiles rejected even via direct API calls.
+
+### Phase 7 — Digital attendance (F09)
+
+**Dependencies:** Phases 5–6; confirm school date/timezone, eligibility, statuses, submit/lock/correction policy and denominator. Present/Absent with unmarked distinct is the baseline; additional states need approval.
+
+- [ ] Implement `attendanceRegisters` and `attendanceRecords`, tenant/session/class/date uniqueness, eligible historical roster and authorized attendance-responsible assignments. Proposed operations: load register, save draft, submit, correct, list/history and aggregate under `/api/attendance`.
+- [ ] Implement validated bulk/individual marking, counts, missing-vs-absent distinction, duplicate prevention, transactional submission and audited corrections according to policy. Calculate attendance deterministically from valid denominator; handle no data separately from zero.
+- [ ] Implement School Admin Attendance Management (`35:669`), derived teacher marking/history screens and student attendance detail. Integrate dashboard trends/KPIs using actual aggregates.
+- [ ] Test duplicate register/record races, missing input, invalid dates, inactive/noneligible enrollment, correction permissions, submitted/locked states, concurrent changes and cross-school or unassigned teacher access.
+
+**Gate:** Admin and authorized teacher can mark, save and review attendance, including corrections where approved; student details and dashboards reconcile with stored data.
+
+### Phase 8 — Examinations, marks and results (F10–F11)
+
+**Dependencies:** Phases 5–6; approve exam states, maximum marks, precision, grading/pass rules, weighting, missing/absence handling and locking before official results.
+
+- [ ] Implement `examinations` with scoped subjects/classes and valid configuration; implement `marks` with unique exam/enrollment/subject identity, required references and bounded valid score. Proposed API groups `/api/examinations`, `/api/marks`, `/api/results`.
+- [ ] Implement School Admin exam creation/edit/state transitions; teacher subject-wise class grid and individual marks entry share one backend service and stored record. Prevent stale writes and editing finalized exam outside approved reopening/correction workflow.
+- [ ] Calculate totals, percentages, grades and result completeness deterministically; mark zero valid, missing distinct, absent according to approved policy. No arbitrary grade thresholds or AI-calculated official results. Audit finalization/reopening.
+- [ ] Derive exam list/details/create/edit, marks entry, results summary and student marks tabs. Role-scoped filters and clear max marks, validation, save states and incomplete/finalized indicators.
+- [ ] Test invalid/negative/excess marks, zero/missing, duplicate concurrent writes, wrong subject/class/school, exam state races, expected calculations against approved fixtures and student detail/grid consistency.
+
+**Gate:** Authorized teacher can enter subject marks for an assigned student; admin can review and finalize according to approved rules. Official results reconcile; incomplete data cannot silently become official.
+
+### Phase 9 — Automated report cards (F12)
+
+**Dependencies:** Phase 8 results, Phase 7 attendance where included; confirm approval, versioning, corrections, signatures and distribution.
+
+- [ ] Implement `reportCards` with scoped immutable issued snapshots, version uniqueness, source result references and approved remark provenance. Draft preview distinct from official issue. Proposed `/api/report-cards` operations: list/detail, preview PDF, issue, download authorized version, approved correction/reissue.
+- [ ] Use PDFKit backend generation from validated records; stream authorized PDF on demand, no paid PDF service or permanent storage on Render disk. Keep official snapshot reproducible. Preserve previous issued versions and audit issuance.
+- [ ] Build admin report card list/detail/preview/approval and teacher authorized draft generation/download from assigned student detail. Proposed class teacher can preview complete reports; School Admin approves official issuance; subject-only teacher cannot bypass restrictions.
+- [ ] Support manual teacher-reviewed remarks before AI; AI not a dependency for report generation. Include only approved data fields. No student download portal.
+- [ ] Test totals/grades and attendance match source, PDF opens and contains expected content, unauthorized file requests denied, incomplete/stale records rejected, immutable snapshots and correction versioning. Check concurrent issue and failed render handling.
+
+**Gate:** Authorized staff can generate real PDF report cards from stored data and issue official versions only according to approved workflow. No student account needed.
+
+### Phase 10 — Academic analytics and AI (F13–F14)
+
+**Dependencies:** Phases 7–8; Phase 9 for report remark integration. Approve thresholds, comparison periods, minimum evidence and free provider/privacy configuration before affected work.
+
+- [ ] Implement school/assignment-scoped analytics aggregates, attendance trend, result distribution and performance change from actual records. Use bounded queries and clear reporting period, completeness and no-data states. Integrate Recharts as proposed.
+- [ ] Implement deterministic risk indicators (low attendance, consecutive absences, declining marks only when approved rules and adequate evidence exist). No unsupported prediction or automatic academic judgment.
+- [ ] Implement `academicInsights` with evidence/provenance, draft/review/edit/discard state and stale-data handling; adapter for disabled/mock/approved external LLM. Keys backend only, fictional/de-identified minimized evidence, validated output, bounded token/time budgets and rate limits.
+- [ ] Implement proposed `/api/analytics` and `/api/insights` operations, review permissions and approved remark integration with report cards. No external call inside database transactions. AI errors/quota/disabled state must not block attendance/results/PDF.
+- [ ] Derive Admin Analytics & AI and Teacher Insights & Remarks screens; display evidence and human review status. Update real dashboard insights, not fabricated statistics.
+- [ ] Test deterministic indicators, insufficient data, tenant and teacher boundaries, malformed AI response, injection-like content treated as data, provider timeout/quota/failure, review authorization, stale remarks and disabled AI fallback. No real student records sent to external service.
+
+**Gate:** Analytics are accurate and scoped; optional AI can produce reviewable suggestions using approved data; core features work without AI. Human staff retain control.
+
+### Phase 11 — UI consistency, responsiveness and accessibility
+
+**Dependencies:** All implemented UI modules; no new product scope.
+
+- [ ] Audit page/route inventory in §6 against implemented navigation, permissions and actual Figma frames. Compare approved desktop/mobile views and derived components; document adaptations rather than redesigning.
+- [ ] Check landing mobile adaptation, demo form, auth, sidebar/drawer, dashboard grids, tables, forms, long text, charts and PDF preview at mobile/tablet/desktop sizes.
+- [ ] Verify keyboard navigation, visible focus, semantic headings/labels, contrast, accessible errors, dialogs and charts with readable alternatives. Ensure controls have real functionality or are clearly unavailable; remove dead navigation rather than inventing features.
+- [ ] Ensure loading, empty, validation, error, success, unauthorized, not-found and retry states; real data instead of placeholder metrics; handle API downtime and Render cold starts gracefully.
+- [ ] Resolve approved public FAQ, contact/help, privacy/legal copy and navigation only as specified; do not fabricate policy/legal claims or unapproved prices. Settings/account controls limited to approved functionality.
+- [ ] Run frontend component tests and relevant end-to-end checks; verify no student portal, public signup or unrelated ERP features.
+
+**Gate:** Required flows are visually consistent, usable and responsive; conditional/unapproved pages are documented, not misleadingly presented as finished.
+
+### Phase 12 — Final testing and authorized deployment
+
+**Dependencies:** Earlier phase gates and approved release scope. Follow DEPLOYMENT.md; owner handles every Git/GitHub operation and authorizes cloud changes.
+
+- [ ] Run actual lint, unit, API, integration, frontend build and end-to-end scripts. Test two-school isolation, suspension, invalid session, assignment denial, historical enrollments, attendance/marks integrity, report versioning, AI fallback, concurrency and failure handling with fictional fixtures and isolated replica-set-compatible DB.
+- [ ] Verify no secrets in generated frontend assets, examples, logs or artifacts; inspect ignore rules and ask owner to verify Git tracking/ignore status manually. Verify no dependency/version drift or paid services. Do not run Git commands to get commit SHA; owner supplies revision identifier if needed.
+- [ ] Review README, startup steps, environment variable names, `.env.example`, migration/index plan and deployment configs. Do not apply destructive migrations or seed live data. Validate approved backups/restore procedure and isolated environment identity.
+- [ ] Owner creates/authorizes Atlas M0 and restricted database credentials/network configuration, Render free backend and Netlify free frontend. Owner configures real credentials privately and manually pushes approved source/creates PR as needed. No agent Git/GitHub actions.
+- [ ] Prepare Render root/build/start/health configuration from actual scripts (`backend`, `npm ci`, `npm start`, `/api/health` proposed). Confirm runtime, port, secrets, Atlas connectivity and safe cold-start behavior. Render filesystem is ephemeral.
+- [ ] Prepare Netlify build/publish (`frontend`, `npm run build`, `dist` proposed) and SPA fallback; test proposed same-origin `/api` proxy before catch-all redirect. Verify actual deployed origins, cookies/CSRF/CORS, response headers, PDF downloads, error handling and proxy timeouts. Do not expose secrets via `VITE_*`.
+- [ ] Obtain explicit owner permission before deploying, provisioning, changing cloud settings or enabling automatic deploys. Owner may perform provider dashboard actions while agent provides guidance. Verify free-tier quota and stop before billable resources. Do not implement keep-alive traffic to evade host limits.
+- [ ] Run deployed smoke test: public request → Super Admin onboard school → School Admin create class/teacher/student/assignment → teacher login → attendance → marks → authorized PDF → analytics/AI fallback. Use fictional data only; record actual outcomes.
+- [ ] Document deployment URLs only after they exist, owner-provided revision, configuration without secrets, test results, known limitations, backup/rollback instructions and demonstration checklist.
+
+**Gate:** Owner-approved deployment verified end to end; no unauthorized Git/cloud actions or paid resources. If deployment is not authorized or credentials/hosting unavailable, deliver locally verified code and clearly report that deployment is pending.
+
+## 6. Frontend page and route inventory
+
+These routes are **proposed** conventions, not an existing router or a new product specification. Use nested routes/layouts and shared forms/dialogs where appropriate; a create/edit operation need not become a standalone page. Keep route contracts and navigation consistent, avoid duplicate views for the same action, and enforce backend access regardless of route visibility. Existing Figma references are listed in FEATURES and FRONTEND_DESIGN_SPEC. `Derived` means extend the existing design system, not create an unrelated design. An existing design does not override feature permissions.
+
+| Page or view | Proposed route | Access | Design | Phase |
+| --- | --- | --- | --- | --- |
+| Landing | `/` | Public | Figma `9:2`; mobile adaptation | 2 |
+| Request Demo | `/request-demo` | Public | Figma `15:2` | 2 |
+| Demo confirmation | `/request-demo/confirmation` | Public; no personal data | Figma `15:56` | 2 |
+| Login | `/login` | Public | Figma `26:32`, `26:93` | 3 |
+| Activate / set password | `/activate` | Valid invite; conditional | Derived auth | 3 |
+| Forgot password | `/forgot-password` | Public; conditional | Derived auth | 3 |
+| Reset password | `/reset-password` | Valid reset token; conditional | Derived auth | 3 |
+| Platform overview | `/super-admin/dashboard` | Super Admin | Derived dashboard | 4 |
+| Schools | `/super-admin/schools` | Super Admin | Derived directory | 4 |
+| Register school | `/super-admin/schools/new` | Super Admin | Derived form | 4 |
+| School details / edit | `/super-admin/schools/:schoolId` | Super Admin | Derived detail | 4 |
+| School administrator management | `/super-admin/schools/:schoolId/admins` | Super Admin | Derived directory/form | 4 |
+| Demo inquiries / details | `/super-admin/demo-requests` | Super Admin | Derived table/detail; proposed | 4 |
+| Platform usage | `/super-admin/dashboard` (aggregate section) | Super Admin | Derived dashboard | 4 |
+| School overview | `/admin/dashboard` | School Admin | Figma `30:163` | 5; metrics integrated 7–10 |
+| Academic sessions | `/admin/sessions` | School Admin | Derived directory/form | 5 |
+| Classes / sections | `/admin/classes` | School Admin | Derived directory/form | 5 |
+| Class details / roster | `/admin/classes/:classId` | School Admin | Derived detail | 5 |
+| Subjects | `/admin/subjects` | School Admin | Derived directory/form | 5 |
+| Teachers | `/admin/teachers` | School Admin | Derived directory/form | 5 |
+| Teacher details / assignments | `/admin/teachers/:teacherId` | School Admin | Derived detail | 5 |
+| Teacher assignment management | `/admin/assignments` or teacher/class detail tab | School Admin | Derived form/table | 5 |
+| Students / registration | `/admin/students` | School Admin | Figma `33:253`; derived form | 5 |
+| Student details / enrollment history | `/admin/students/:studentId` | School Admin | Figma `34:526`; derived editing | 5; academic tabs integrated 7–10 |
+| Teacher overview | `/teacher/dashboard` | Teacher | Derived dashboard | 6 |
+| My Classes | `/teacher/classes` | Teacher | Derived class list | 6 |
+| Class details / student roster | `/teacher/classes/:classId` | Assigned Teacher | Derived table/detail | 6 |
+| Assigned students | `/teacher/students` | Assigned Teacher | Derived directory | 6 |
+| Individual student details | `/teacher/students/:studentId` | Assigned Teacher | Derived from Figma `34:526` | 6; academic tabs integrated 7–10 |
+| Admin attendance / register | `/admin/attendance` | School Admin | Figma `35:669` | 7 |
+| Teacher attendance / register | `/teacher/attendance` | Authorized Teacher | Derived from `35:669` | 7 |
+| Attendance history | Within attendance and student detail views | Scoped staff | Derived table/chart | 7 |
+| Examinations | `/admin/examinations` | School Admin | Derived table | 8 |
+| Create / edit / exam details | `/admin/examinations/new`, `/admin/examinations/:examId` | School Admin | Derived form/detail | 8 |
+| Admin marks / results | `/admin/examinations/:examId/results` | School Admin | Derived grid | 8 |
+| Teacher exams / details | `/teacher/examinations`, `/teacher/examinations/:examId` | Assigned Teacher | Derived table/detail | 8 |
+| Teacher marks entry | `/teacher/marks` | Authorized subject/class assignment | Derived grid/form | 8 |
+| Student subject marks and results | Student detail tabs in authorized workspace | Scoped staff | Derived detail/table | 8 |
+| Admin report cards / approvals | `/admin/report-cards` | School Admin | Derived list/detail | 9 |
+| Teacher report cards / preview | `/teacher/report-cards` | Authorized class teacher | Derived list/detail | 9 |
+| Report details / PDF preview | Role workspace report detail, or dialog in student detail | Authorized staff | Derived detail | 9 |
+| Academic analytics and AI | `/admin/analytics` | School Admin | Derived dashboard/charts | 10 |
+| Insights and remarks | `/teacher/insights` | Assigned Teacher | Derived dashboard/detail | 10 |
+| Account / profile / settings | `/<role-prefix>/settings` or account menu | Authenticated role | Derived shell; approved actions only | 3–11 |
+| Forbidden / not found | `/403`, route fallback | Applicable users | Derived shell | 3, 11 |
+| Privacy / terms / contact / help | Approved routes or external destinations only | As approved | Derived public/app shell | 11; conditional on content |
+
+No public Signup, Student Dashboard, Student Login, parent portal, fees, payroll, transport, timetable or billing routes. Login is common to the three active roles; the server determines permitted workspace. Account activation/recovery depends on approved onboarding. Pricing, public resources, global search and help affordances in Figma must not be interpreted as an obligation to invent pages or services. Record unresolved destinations and use approved alternatives; no fake success.
+
+## 7. Cross-cutting definition of done
+
+Apply these checks to every affected slice, not just the final phase:
+
+- [ ] Relevant specification and approved policy followed; assumptions explicitly recorded.
+- [ ] Data model and indexes match DATABASE_DESIGN; validation and uniqueness enforced server-side.
+- [ ] Authentication, role, tenant and assignment authorization verified for each affected endpoint and nested reference, including reads, writes, search, aggregates and downloads.
+- [ ] API contract and errors documented; relevant positive, negative, boundary and concurrency tests pass.
+- [ ] Required frontend is integrated with real API data, follows the actual Figma references or derived design system, and handles loading/empty/error states responsively and accessibly.
+- [ ] Relevant package scripts run successfully; actual results reported. Failed/unrun checks remain pending with reasons.
+- [ ] Secrets excluded from examples, frontend bundle, logs and artifacts. No real student data, paid services or unapproved scope.
+- [ ] Owner-run Git verification requested when needed; no agent Git or GitHub operations. No deployments without permission.
+- [ ] Plan checkboxes and handoff log updated only for verified work; next phase not started automatically.
+
+## 8. Decision register — do not assume final approval
+
+| Decision | Needed by | Current direction |
+| --- | --- | --- |
+| Authentication expiry, cookie/proxy, refresh/revocation, activation and recovery | 3 | JWT/bcrypt; DEPLOYMENT proposed same-origin proxy; confirm lifecycle and delivery |
+| Demo dropdown options, inquiry status, retention, marketing/legal text | 2, 4, 11 | Minimal inquiry flow; content approval pending |
+| School identification, administrator limits, onboarding process | 4 | Controlled provisioning; no public signup |
+| Session/calendar/timezone, enrollment change, class/subject naming | 5 | Preserve history; confirm precise rules |
+| Class teacher/subject teacher visibility, attendance and report permissions | 5–9 | School Admin creates classes/students; assignment-based access, class teacher report preview proposed |
+| Attendance statuses, eligible dates, locking, correction, denominator, thresholds | 7, 10 | Present/Absent and unmarked distinct; exact policy pending |
+| Exam types/states, weights, mark precision, missing/absent, grade bands/pass rules | 8 | Deterministic calculation; policy pending |
+| Official report approval, snapshots, corrections, signatures | 9 | Admin issue and authorized teacher draft proposed |
+| AI provider/model, evidence thresholds, minimum samples, budget/privacy | 10 | Optional free provider or disabled; human review; no real student data |
+| Data retention/archival, backup, deletion and legal policies | Before affected modules/release | Non-destructive default; owner approval required |
+| Actual deployment URLs, availability, free-tier limits and email | 12 (earlier if needed) | Netlify/Render/Atlas M0 chosen; verify current conditions before provisioning |
+
+Do not hold unrelated development when one decision remains open. Label blocked tasks and request a specific decision at the relevant phase. Record approved changes in the authoritative specification(s), not only in chat.
+
+## 9. Progress and handoff log
+
+| Phase | Confirmed or verified result | Remaining work |
+| --- | --- | --- |
+| 1 | Owner confirms `ClassWise/` exists and `git init` already completed | All remaining setup tasks and actual verification |
+| 2–12 | No implementation evidence yet | All tasks pending |
+
+After each authorized phase/task, append a brief entry with date, tasks completed, files changed, checks actually run and results, outstanding blockers/decisions, owner actions (including Git checks), and next proposed task. Do not fabricate a test log, commit SHA or deployment URL. The owner controls when to commit, push and start the next phase.
+
+## 10. First Codex task
+
+Suggested owner prompt (after placing this plan in `ClassWise/docs/` and the updated `AGENTS.md` at the root):
+
+> Read AGENTS.md and all specifications inside docs/. I have already created the ClassWise folder and initialized Git. Review the existing files without using Git. Begin only Phase 1 of docs/IMPLEMENTATION_PLAN.md. Create/update .gitignore first, set up the frontend/backend and sanitized environment examples, configure the local foundation and run relevant non-Git checks. Do not run any Git command or GitHub operation without my explicit permission; I will personally perform staging, commits, pushes, branches and PRs. Do not provision services, expose secrets or deploy without approval. If credentials are needed, tell me which variable to configure privately. Update verified checkboxes, report results and pending items, then stop for my approval before Phase 2.
+

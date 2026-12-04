@@ -4,6 +4,23 @@ Authentication uses same-origin HttpOnly cookies: a 15-minute HS256 access JWT a
 
 This document records implemented backend behavior. The common prefix is `/api`.
 
+## Examinations, marks and computed results (B7 backend)
+
+`/api/examinations` is private/no-store and accepts only active School Admin and Teacher sessions. The school ID comes only from the authenticated session; Super Admin has no routine academic-record access. Mutations require the exact configured `Origin` and matching CSRF token. Required unique indexes are checked before sensitive writes, and transactions protect configuration, mark, lifecycle and audit writes.
+
+- `GET /examinations`: lists tenant-scoped records with `page`, `limit`, optional literal `search`, `sessionId`, `classId`, and lifecycle `status`. Teachers receive only effectively assigned dated subjects; a subject teacher receives only that subject while a class teacher can view the class configuration.
+- `POST /examinations`: School Admin only. Accepts `{name,sessionId,classConfigs}`, where a config is `{classId,subjects:[{subjectId,maxMarks,examDate?}]}`. Classes, subjects and dates are tenant/session validated; subjects must belong to their class. Duplicate configuration/names and non-positive/non-finite maxima are rejected.
+- `GET /examinations/:examId`: School Admin receives the full record. Teachers must send `classId` and `subjectId` and receive an assignment-authorized view only.
+- `PATCH /examinations/:examId`: School Admin, Draft only, `{expectedVersion,name?,classConfigs?}`. Stale updates and configuration changes after marks exist are rejected. There is no deletion endpoint.
+- `PATCH /examinations/:examId/status`: School Admin, `{status,expectedVersion,reason?}`. Only `DRAFT → OPEN → REVIEW → FINALIZED` is supported. Opening requires an active session and dates for all configured subjects. Finalization requires submitted marks for every student enrolled on each historical subject exam date and locks normal writes.
+- `POST /examinations/:examId/reopen`: School Admin, `{expectedVersion,reason}`. Reopens `REVIEW → OPEN`; finalized examinations cannot be reopened before the Phase 9 report supersession policy exists.
+- `GET /examinations/:examId/roster?sessionId&classId&subjectId`: returns the historical eligible roster and stored mark. Teacher access requires an effective class or matching subject assignment on the configured `examDate`.
+- `PUT /examinations/:examId/marks`: School Admin or authorized subject/class Teacher. Accepts `{sessionId,classId,subjectId,marks:[{studentId,score,expectedVersion,submit}]}`. It prevalidates the entire batch. Zero is valid; missing has no mark record. A stale row, ineligible student, negative/non-finite/excessive score, wrong scope, or closed entry rejects the batch rather than reporting partial success. `submit:true` stores `SUBMITTED`; otherwise the mark is `DRAFT`.
+- `POST /examinations/:examId/marks/:markId/corrections`: School Admin only. Accepts `{expectedVersion,score,submit,reason}` and permits reasoned corrections in `OPEN` or `REVIEW` only.
+- `GET /examinations/:examId/results`: School Admin and class teachers receive computed complete class/student results plus a scoped completion summary. Subject teachers receive only their authorized subject rows, never other-subject totals. Optional `sessionId`, `classId`, `studentId` filters remain tenant-scoped.
+
+Results are computed from marks and examination configuration rather than persisted redundantly. The deterministic points calculation is `sum(score) / sum(maxMarks) × 100`, using decimal-style integer arithmetic. A six-fractional-digit percentage is a transport value only, not an approved display-rounding rule. Grades and pass/fail remain `null` until grade and passing policy are approved. Missing marks stay incomplete and percentage is `null`; zero is not missing or absent. Weighting, absence/exemption, mark precision, publication and post-finalization amendments remain unresolved. Audit events record configuration/lifecycle/finalization/reopen, mark entry/update, and reasoned corrections.
+
 ## School Admin academic setup (B5 backend)
 
 All `/api/admin` routes require an authenticated active `SCHOOL_ADMIN` session. School scope is derived from that session; `schoolId` is never accepted as route, query or body authority. Responses are private and non-cacheable. Mutations also require the exact configured `Origin` and matching `X-CSRF-Token`.

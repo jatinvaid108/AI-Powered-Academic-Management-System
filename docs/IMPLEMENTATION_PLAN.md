@@ -58,7 +58,7 @@ At each phase handoff, report files changed, actual non-Git checks, outstanding 
 | 5 | School Admin academic setup | 4 | Backend implemented; frontend and live verification pending |
 | 6 | Teacher workspace | 5 | Backend implemented; frontend and live verification pending |
 | 7 | Attendance | 5, 6 | Backend implemented; frontend and live verification pending |
-| 8 | Examinations, marks and results | 5, 6 | Not started |
+| 8 | Examinations, marks and results | 5, 6 | Backend B7 implemented and isolated tests verified; frontend/live DB pending |
 | 9 | Report cards | 8, 7 for attendance summary | Not started |
 | 10 | Analytics and AI | 7, 8, 9 for reviewed report remarks | Not started |
 | 11 | Responsive UI and accessibility polish | 2–10 | Not started |
@@ -171,11 +171,11 @@ B4 backend implementation is complete with isolated HTTP/model tests: Super Admi
 
 **Dependencies:** Phases 5–6; approve exam states, maximum marks, precision, grading/pass rules, weighting, missing/absence handling and locking before official results.
 
-- [ ] Implement `examinations` with scoped subjects/classes and valid configuration; implement `marks` with unique exam/enrollment/subject identity, required references and bounded valid score. Proposed API groups `/api/examinations`, `/api/marks`, `/api/results`.
-- [ ] Implement School Admin exam creation/edit/state transitions; teacher subject-wise class grid and individual marks entry share one backend service and stored record. Prevent stale writes and editing finalized exam outside approved reopening/correction workflow.
-- [ ] Calculate totals, percentages, grades and result completeness deterministically; mark zero valid, missing distinct, absent according to approved policy. No arbitrary grade thresholds or AI-calculated official results. Audit finalization/reopening.
+- [x] Implement backend `examinations` with scoped subjects/classes and valid configuration; implement `marks` with unique exam/student/subject identity, required references and bounded finite score. `/api/examinations` includes setup, roster, marks and results reads; indexes/transactions require live verification.
+- [x] Implement backend School Admin exam creation/edit/state transitions; teacher subject-wise class grid and individual marks entry use the same stored mark and service. Optimistic versions, audit events and finalized-write protection are in place; `REVIEW → OPEN` correction requires an administrator reason.
+- [x] Calculate deterministic backend totals, percentage and completeness; zero is valid and missing stays distinct. Grade/pass outputs deliberately remain `null`: thresholds, absence/exemption, weighting, decimal/display rounding and publication are unresolved and cannot be hard-coded. Finalization/reopen is audited.
 - [ ] Derive exam list/details/create/edit, marks entry, results summary and student marks tabs. Role-scoped filters and clear max marks, validation, save states and incomplete/finalized indicators.
-- [ ] Test invalid/negative/excess marks, zero/missing, duplicate concurrent writes, wrong subject/class/school, exam state races, expected calculations against approved fixtures and student detail/grid consistency.
+- [x] Add isolated route/model tests for invalid/non-finite marks, zero/missing distinction, tenant/role/CSRF boundaries, optimistic conflict mapping, incomplete finalization and index declarations. Real database duplicate/concurrent/race/rollback verification remains pending an authorized replica-set-compatible test database.
 
 **Gate:** Authorized teacher can enter subject marks for an assigned student; admin can review and finalize according to approved rules. Official results reconcile; incomplete data cannot silently become official.
 
@@ -329,7 +329,9 @@ Do not hold unrelated development when one decision remains open. Label blocked 
 | 3 | 2026-12-04: B3 backend auth/session/authorization implementation, isolated HTTP/security tests, docs and owner-gated provisioning script completed. | Frontend auth screens, live isolated replica-set indexes/transactions, Node 24, email provider decision/delivery, hosted proxy/cookie verification, and owner Git checks remain pending. |
 | 4 | 2026-12-04: B4 backend implementation completed: protected platform school/admin/demo APIs, opaque activation issuance/reissue, account-session revocation, audit events, isolated B4 tests, full backend regression and lint. | Super Admin frontend, owner-approved email delivery, real isolated replica-set transaction/index/concurrency/rollback tests, Node 24 and owner Git checks. |
 | 5 | 2026-12-04: B5 backend academic setup implemented: School Admin dashboard aggregates, sessions/classes/subjects, teacher provisioning/status, students/enrollment history, teacher assignments, controlled indexes, audit events, isolated route/model/security tests, full backend regression and lint. | School Admin frontend, live isolated replica-set index/transaction/concurrency/rollback tests, email provider delivery, Node 24 and owner Git checks. |
-| 6–12 | No implementation evidence yet | All tasks pending |
+| 6–7 | B6 Teacher workspace and attendance backend implemented earlier with isolated tests. | Frontend, live database transaction/index/concurrency verification, Node 24 and owner Git checks. |
+| 8 | 2026-12-04: B7 backend implementation completed: examination/mark models and index plan, tenant/assignment-scoped APIs, dated historical rosters, draft/submitted marks, optimistic versions, audit evidence, result completeness/finalization and isolated B7 tests. | Examination/results frontend, owner-approved grading/pass/absence/weighting/precision/publication policy, and live isolated replica-set index/transaction/concurrency/rollback tests. |
+| 9–12 | No implementation evidence yet | All tasks pending |
 
 After each authorized phase/task, append a brief entry with date, tasks completed, files changed, checks actually run and results, outstanding blockers/decisions, owner actions (including Git checks), and next proposed task. Do not fabricate a test log, commit SHA or deployment URL. The owner controls when to commit, push and start the next phase.
 

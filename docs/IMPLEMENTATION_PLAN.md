@@ -74,11 +74,11 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 
 - [x] Existing `ClassWise/` directory created by owner (owner-confirmed).
 - [x] Git repository initialized by owner (owner-confirmed; no agent verification using Git).
-- [ ] Inspect ordinary workspace files; verify root `AGENTS.md` and all seven docs under `docs/`. Preserve existing code/configuration and report missing files.
-- [ ] Create/update root `.gitignore` **before** dependency installation or real env files. Include nested env variants except `.env.example`, dependencies, build/coverage, logs, keys, database dumps and generated report outputs. Preserve legitimate assets and lockfiles.
+- [x] Inspect ordinary workspace files; verify root `AGENTS.md` and all seven docs under `docs/`. Preserve existing code/configuration and report missing files.
+- [x] Create/update root `.gitignore` **before** dependency installation or real env files. Include nested env variants except `.env.example`, dependencies, build/coverage, logs, keys, database dumps and generated report outputs. Preserve legitimate assets and lockfiles. Owner Git verification remains pending.
 - [ ] Establish `frontend/` and `backend/` (or reconcile existing layout); choose consistent npm package setup, compatible Node runtime and lockfiles based on TECH_STACK. No unnecessary dependencies. Review scripts for indirect Git actions.
 - [ ] Set up React + Vite, React Router, shared CSS variables, typography, baseline layouts and API client; install only libraries required for current tasks.
-- [ ] Set up Express modular structure, configuration, validation, safe error handling, security headers, logging redaction, bounded request sizes and baseline rate limiting; no credentials in output.
+- [x] Set up Express modular structure, configuration, validation, safe error handling, security headers, logging redaction, bounded request sizes and baseline rate limiting; no credentials in output. Proxy-specific rate limiting remains unverified.
 - [ ] Create sanitized `frontend/.env.example` and `backend/.env.example`. If creating local `.env` placeholders, do not overwrite existing files. Owner privately supplies `MONGODB_URI`, signing keys and other required secrets. Validate required config at startup; conditional AI configuration must not block core functionality.
 - [ ] Prepare Mongoose connection and controlled pooling. Owner provisions/authorizes Atlas M0, app-scoped user, network restrictions and isolated development/test databases; use TLS and verify database identity. No broad network allowlist or live seed without approval.
 - [ ] Establish `/api/health` (proposed documented readiness contract; no sensitive diagnostics), local API prefix and Vite proxy; test connection/failure behavior. Use `APP_ORIGIN` and `VITE_API_BASE_URL` per DEPLOYMENT; avoid conflicting aliases.
@@ -90,6 +90,8 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 ### Phase 2 — Public website and request demo (F01)
 
 **Dependencies:** Phase 1; public route contract and approved marketing content.
+
+Backend-only update: public submission implementation and isolated automated tests are in place. Real MongoDB persistence, unique-index creation and concurrency are pending an authorized isolated database. Frontend, approved dropdown values and retention policy remain pending. The public endpoint uses a required UUID v4 idempotency key and refuses writes until the documented unique index exists.
 
 - [ ] Implement public layout, landing desktop and responsive mobile adaptation from Figma `9:2`; preserve public visual hierarchy, CTA patterns and approved content. Resolve unsupported claims, trust strip, FAQ, pricing and contact destinations; no fabricated endorsements or dead links presented as working.
 - [ ] Implement Request Demo `15:2` and Confirmation `15:56`; required fields: full name, work email, institution, role; optional school size and priorities. Dropdown options and retention policy need approval.
@@ -318,8 +320,9 @@ Do not hold unrelated development when one decision remains open. Label blocked 
 
 | Phase | Confirmed or verified result | Remaining work |
 | --- | --- | --- |
-| 1 | Owner confirms `ClassWise/` exists and `git init` already completed | All remaining setup tasks and actual verification |
-| 2–12 | No implementation evidence yet | All tasks pending |
+| 1 | Backend foundation reviewed; configuration validation and HTTP tests run without live credentials; see backend README. | Node 24, real isolated database connection, frontend/proxy, owner Git checks, and combined Phase 1 gate remain pending. |
+| 2 | Demo-request backend implemented and isolated tests run with a test-only injected repository. | Real database/index/concurrency verification, public frontend and combined phase gate remain pending. |
+| 3–12 | No implementation evidence yet | All tasks pending |
 
 After each authorized phase/task, append a brief entry with date, tasks completed, files changed, checks actually run and results, outstanding blockers/decisions, owner actions (including Git checks), and next proposed task. Do not fabricate a test log, commit SHA or deployment URL. The owner controls when to commit, push and start the next phase.
 

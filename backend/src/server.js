@@ -1,0 +1,44 @@
+import { createApp } from './app.js';
+import { loadConfig } from './config/env.js';
+import { connectDatabase, databaseReady, disconnectDatabase } from './config/database.js';
+import { createLogger } from './config/logger.js';
+
+let config;
+try {
+  config = loadConfig();
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+const logger = createLogger(config.LOG_LEVEL);
+
+try {
+  await connectDatabase(config.MONGODB_URI);
+} catch {
+  logger.fatal('Database connection failed');
+  process.exit(1);
+}
+
+const app = createApp({ origin: config.APP_ORIGIN, logger, isDatabaseReady: databaseReady });
+const server = app.listen(config.PORT, '0.0.0.0', () => logger.info('Server listening'));
+server.on('error', () => { logger.fatal('Server failed'); process.exit(1); });
+
+let shuttingDown = false;
+async function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  const deadline = setTimeout(() => { logger.error('Shutdown timed out'); process.exit(1); }, 10_000);
+  deadline.unref();
+  try {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await disconnectDatabase();
+    clearTimeout(deadline);
+    logger.info('Server stopped');
+    process.exitCode = 0;
+  } catch {
+    logger.error('Shutdown failed');
+    process.exitCode = 1;
+  }
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

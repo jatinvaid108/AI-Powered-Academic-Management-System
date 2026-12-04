@@ -1,0 +1,31 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import { rateLimit } from 'express-rate-limit';
+import { requestLogger } from './middleware/requestLogger.js';
+import { notFound } from './middleware/notFound.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { createDemoRequestRouter } from './modules/demoRequests/demoRequest.routes.js';
+
+export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository }) {
+  const app = express();
+  app.disable('x-powered-by');
+  // Trust proxy remains disabled until actual forwarding infrastructure is verified.
+  app.use(helmet());
+  app.use(cors({ origin, credentials: true }));
+  app.use(requestLogger(logger));
+  app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: { code: 'RATE_LIMITED', message: 'Too many requests' } } }));
+  app.use(express.json({ limit: '16kb', strict: true }));
+
+  app.get('/api/health', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const ready = isDatabaseReady();
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
+  });
+
+  app.use('/api/demo-requests', createDemoRequestRouter(demoRequestRepository));
+
+  app.use(notFound);
+  app.use(errorHandler(logger));
+  return app;
+}

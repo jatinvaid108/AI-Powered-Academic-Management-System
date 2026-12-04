@@ -4,13 +4,19 @@ export function Button({
   children,
   className = '',
   variant = 'appPrimary',
+  size = 'dashboard',
+  as: Component = 'button',
   type = 'button',
   ...props
 }) {
   return (
-    <button type={type} className={`${styles.button} ${styles[variant]} ${className}`} {...props}>
+    <Component
+      type={Component === 'button' ? type : undefined}
+      className={`${styles.button} ${styles[variant]} ${styles[size]} ${className}`}
+      {...props}
+    >
       {children}
-    </button>
+    </Component>
   );
 }
 

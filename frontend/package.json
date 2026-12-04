@@ -12,11 +12,12 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format:check": "prettier --check src e2e index.html vite.config.js eslint.config.js playwright.config.js package.json .prettierrc.json",
-    "format": "prettier --write src e2e index.html vite.config.js eslint.config.js playwright.config.js package.json .prettierrc.json",
+    "format:check": "prettier --check src e2e index.html vite.config.js eslint.config.js playwright.config.js playwright.mock.config.js package.json .prettierrc.json",
+    "format": "prettier --write src e2e index.html vite.config.js eslint.config.js playwright.config.js playwright.mock.config.js package.json .prettierrc.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:mock": "playwright test --config playwright.mock.config.js",
     "audit:production": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {

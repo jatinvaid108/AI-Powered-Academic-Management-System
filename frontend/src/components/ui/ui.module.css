@@ -37,7 +37,7 @@
 .publicSecondary {
   border-radius: var(--radius-12);
   font-size: 15px;
-  min-height: 100px;
+  min-height: 40px;
   padding: 12px 24px;
 }
 .publicPrimary {
@@ -59,6 +59,27 @@
   border-color: var(--color-border);
   border-radius: var(--radius-8);
   color: var(--color-ink);
+}
+.navigation {
+  min-height: 42px;
+  padding: 10px 18px;
+}
+.hero {
+  min-height: 50px;
+  padding: 14px 24px;
+}
+.dashboard {
+  min-height: 38px;
+  padding: 8px 16px;
+}
+.form {
+  min-height: 46px;
+  padding: 12px 20px;
+}
+.small {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 13px;
 }
 .iconButton {
   align-items: center;
@@ -223,6 +244,8 @@
   max-width: 560px;
   padding: 24px;
   width: 100%;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
 }
 .modalHeader {
   align-items: center;

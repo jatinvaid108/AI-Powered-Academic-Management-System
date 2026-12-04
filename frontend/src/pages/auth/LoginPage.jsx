@@ -19,7 +19,7 @@ const schema = z.object({
 });
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, sessionMessage, sessionError } = useAuth();
   const navigate = useNavigate();
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
@@ -32,7 +32,7 @@ export function LoginPage() {
     setError('');
     try {
       const user = await login(values);
-      navigate(roleHome[user.role], { replace: true });
+      navigate(roleHome[user.role] || '/403', { replace: true });
     } catch (requestError) {
       setError(requestError.message);
     }
@@ -48,6 +48,8 @@ export function LoginPage() {
               <p>Sign in to your Classwise workspace.</p>
             </div>
             {error && <Alert tone="danger">{error}</Alert>}
+            {sessionMessage && <Alert>{sessionMessage}</Alert>}
+            {sessionError && <Alert tone="danger">{sessionError}</Alert>}
             <FormField id="email" label="Email address" error={errors.email?.message}>
               <TextInput
                 id="email"
@@ -81,7 +83,7 @@ export function LoginPage() {
             <Link className={styles.forgotLink} to="/forgot-password">
               Forgot password?
             </Link>
-            <Button type="submit" variant="appPrimary" disabled={isSubmitting}>
+            <Button type="submit" size="form" variant="appPrimary" disabled={isSubmitting}>
               {isSubmitting ? 'Signing in…' : 'Sign in'}
             </Button>
             <p className={styles.staffNote}>

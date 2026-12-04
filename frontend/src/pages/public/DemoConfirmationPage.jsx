@@ -1,9 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Button } from '../../components/ui/Button.jsx';
 import { PublicLayout } from '../../layouts/PublicLayout.jsx';
 import styles from './publicPages.module.css';
 
 export function DemoConfirmationPage() {
+  const { state } = useLocation();
+  if (!state?.submitted) return <Navigate to="/request-demo" replace />;
   return (
     <PublicLayout compactHeader>
       <section className={styles.confirmation}>
@@ -16,9 +18,9 @@ export function DemoConfirmationPage() {
           We’ve received your request. A member of the Classwise team will follow up through the
           contact details you provided.
         </p>
-        <Link to="/">
-          <Button variant="publicPrimary">Back to home</Button>
-        </Link>
+        <Button as={Link} to="/" size="form" variant="publicPrimary">
+          Back to home
+        </Button>
       </section>
     </PublicLayout>
   );

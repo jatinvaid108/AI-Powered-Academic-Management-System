@@ -53,8 +53,49 @@
   margin-top: -4px;
 }
 .loginPanel form > button {
-  height: 52px;
+  height: 46px;
   width: 100%;
+}
+.recovery {
+  display: grid;
+  gap: 24px;
+  padding: 48px 24px;
+  margin: auto;
+  max-width: 520px;
+  min-height: 70vh;
+  align-content: center;
+}
+.recovery form {
+  display: grid;
+  gap: 20px;
+}
+.recovery h1 {
+  font-size: 32px;
+}
+.recovery p {
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+.recovery > a {
+  color: var(--color-primary);
+  font-size: 14px;
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .loginPanel,
+  .storyPanel {
+    padding: 32px;
+  }
+  .loginPanel form {
+    width: 100%;
+    max-width: 420px;
+  }
+  .storyPanel h2 {
+    font-size: 34px;
+    line-height: 1.4;
+  }
+  .storyMetrics {
+    gap: 20px;
+  }
 }
 .staffNote {
   text-align: center;

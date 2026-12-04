@@ -17,6 +17,11 @@ export class ApiError extends Error {
 }
 
 let refreshPromise = null;
+const sessionListeners = new Set();
+export function onSessionExpired(listener) {
+  sessionListeners.add(listener);
+  return () => sessionListeners.delete(listener);
+}
 
 function csrfToken() {
   if (typeof document === 'undefined') return null;
@@ -77,11 +82,9 @@ async function rawRequest(path, options = {}) {
 
 async function refreshSession() {
   if (!refreshPromise) {
-    refreshPromise = rawRequest('/auth/refresh', { method: 'POST', includeCsrf: false }).finally(
-      () => {
-        refreshPromise = null;
-      },
-    );
+    refreshPromise = rawRequest('/auth/refresh', { method: 'POST' }).finally(() => {
+      refreshPromise = null;
+    });
   }
   return refreshPromise;
 }
@@ -93,18 +96,27 @@ export async function apiRequest(path, options = {}) {
     const canRefresh =
       error instanceof ApiError &&
       error.status === 401 &&
+      error.code !== 'INVALID_CREDENTIALS' &&
       !options.skipRefresh &&
-      !path.startsWith('/auth/');
+      (!path.startsWith('/auth/') || path === '/auth/me' || path === '/auth/change-password');
     if (!canRefresh) throw error;
     try {
       await refreshSession();
-      return await rawRequest(path, { ...options, skipRefresh: true });
-    } catch {
+    } catch (refreshError) {
+      if (![401, 403].includes(refreshError.status)) throw refreshError;
+      sessionListeners.forEach((listener) => listener());
       throw new ApiError({
         status: 401,
         code: 'SESSION_EXPIRED',
         message: 'Your session has expired. Please sign in again.',
       });
+    }
+    try {
+      return await rawRequest(path, { ...options, skipRefresh: true });
+    } catch (retryError) {
+      if (retryError.status === 401 && retryError.code !== 'INVALID_CREDENTIALS')
+        sessionListeners.forEach((listener) => listener());
+      throw retryError;
     }
   }
 }

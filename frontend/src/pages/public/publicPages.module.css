@@ -11,9 +11,9 @@
   display: grid;
   gap: 80px;
   grid-template-columns: minmax(0, 540px) 520px;
-  min-height: 739px;
-  padding-bottom: 104px;
-  padding-top: 80px;
+  min-height: 640px;
+  padding-bottom: 72px;
+  padding-top: 56px;
 }
 .heroCopy {
   display: grid;
@@ -322,17 +322,24 @@
   margin: 0 auto;
   max-width: 720px;
 }
-.faqs article {
-  align-items: center;
+.faqs details {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-12);
-  display: flex;
   font-size: 16px;
-  justify-content: space-between;
-  min-height: 100px;
   padding: 16px 24px;
 }
-.faqs article span {
+.faqs summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 12px 0;
+  line-height: 24px;
+}
+.faqs details p {
+  color: var(--color-muted);
+  line-height: 1.6;
+  padding: 8px 0;
+}
+.faqs summary::marker {
   color: var(--color-primary);
   font-size: 22px;
 }
@@ -498,9 +505,6 @@
   .publicCtas button {
     width: 100%;
   }
-  .publicCtas .button {
-    min-height: 56px;
-  }
   .trust {
     align-items: start;
     justify-items: start;
@@ -544,15 +548,9 @@
   .howItWorks > div {
     gap: 32px;
   }
-  .faqs article {
-    min-height: 80px;
-  }
   .closing h2 {
     font-size: 34px;
     line-height: 46px;
-  }
-  .closing .button {
-    min-height: 56px;
   }
   .demoPage {
     padding-bottom: 64px;
@@ -564,9 +562,6 @@
   }
   .demoForm {
     padding: 24px;
-  }
-  .demoForm .button {
-    min-height: 56px;
   }
   .confirmation {
     min-height: 540px;

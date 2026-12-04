@@ -1,9 +1,10 @@
-import { Menu, Search, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { BrandMark } from '../components/ui/BrandMark.jsx';
 import { IconButton } from '../components/ui/Button.jsx';
-import { navigationByRole } from '../config/navigation.js';
+import { navigationByRole, roleHome } from '../config/navigation.js';
+import { Alert } from '../components/ui/Feedback.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import styles from './layouts.module.css';
 
@@ -46,6 +47,27 @@ function NavContent({ onNavigate }) {
 export function AppLayout({ children }) {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
+  const location = useLocation();
+  const title =
+    location.pathname
+      .split('/')
+      .filter(Boolean)
+      .slice(1)
+      .map((part) => (part.length === 24 ? 'Details' : part.replaceAll('-', ' ')))
+      .join(' / ') || 'Overview';
+  const signOut = async () => {
+    setSigningOut(true);
+    setLogoutError('');
+    try {
+      await logout();
+    } catch (error) {
+      setLogoutError(`Sign out failed. ${error.message}`);
+    } finally {
+      setSigningOut(false);
+    }
+  };
   return (
     <div className={styles.appShell}>
       <aside
@@ -57,10 +79,8 @@ export function AppLayout({ children }) {
           <div className={styles.schoolIdentity}>
             <span>{user.schoolId ? 'DS' : 'CW'}</span>
             <div>
-              <strong>{user.schoolId ? 'Demo School A' : 'Classwise platform'}</strong>
-              <small>
-                {user.role === 'SCHOOL_ADMIN' ? 'School workspace' : 'Platform workspace'}
-              </small>
+              <strong>{user.schoolId ? 'School workspace' : 'Classwise platform'}</strong>
+              <small>{user.schoolId ? 'Academic workspace' : 'Platform workspace'}</small>
             </div>
           </div>
           <NavContent onNavigate={() => setOpen(false)} />
@@ -73,8 +93,9 @@ export function AppLayout({ children }) {
               <small>{user.role.replace('_', ' ')}</small>
             </div>
           </div>
-          <button className={styles.signOut} onClick={logout}>
-            Sign out
+          {logoutError && <Alert tone="danger">{logoutError}</Alert>}
+          <button className={styles.signOut} disabled={signingOut} onClick={signOut}>
+            {signingOut ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
       </aside>
@@ -88,16 +109,16 @@ export function AppLayout({ children }) {
       <section className={styles.workspace}>
         <header className={styles.topbar}>
           <div className={styles.breadcrumb}>
-            Workspace <span>/</span> Overview
+            Workspace <span>/</span> {title}
           </div>
           <div className={styles.topbarActions}>
-            <label className={styles.search}>
-              <Search size={15} aria-hidden="true" />
-              <input aria-label="Search workspace" placeholder="Search workspace" disabled />
-              <kbd>⌘ K</kbd>
-            </label>
-            <span className={styles.sessionBadge}>2026–27</span>
-            <span className={styles.topAvatar}>{initials(user.name)}</span>
+            <Link
+              to={roleHome[user.role].replace('/dashboard', '/settings')}
+              aria-label="Account settings"
+              className={styles.topAvatar}
+            >
+              {initials(user.name)}
+            </Link>
             <IconButton
               className={styles.mobileMenu}
               label={open ? 'Close navigation' : 'Open navigation'}

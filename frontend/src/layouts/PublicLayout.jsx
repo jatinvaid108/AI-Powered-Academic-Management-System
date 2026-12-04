@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { BrandMark } from '../components/ui/BrandMark.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import styles from './layouts.module.css';
 
 export function PublicHeader({ compact = false }) {
+  const [open, setOpen] = useState(false);
   return (
     <header className={styles.publicHeader}>
       <BrandMark />
@@ -13,19 +15,31 @@ export function PublicHeader({ compact = false }) {
         </Link>
       ) : (
         <>
-          <nav className={styles.publicNav} aria-label="Primary navigation">
+          <nav
+            className={`${styles.publicNav} ${open ? styles.publicNavOpen : ''}`}
+            aria-label="Primary navigation"
+          >
             <a href="/#platform">Platform</a>
-            <span aria-disabled="true">Solutions</span>
-            <span aria-disabled="true">Resources</span>
-            <span aria-disabled="true">Pricing</span>
+            <a href="/#roles">For your team</a>
+            <a href="/#how-it-works">How it works</a>
+            <a href="/#questions">Questions</a>
+            <Link to="/login">Staff login</Link>
           </nav>
           <div className={styles.publicActions}>
             <Link to="/login" className={styles.headerLogin}>
               Log in
             </Link>
-            <Link to="/request-demo">
-              <Button variant="publicPrimary">Book a demo</Button>
-            </Link>
+            <Button as={Link} to="/request-demo" size="navigation" variant="publicPrimary">
+              Book a demo
+            </Button>
+            <button
+              className={styles.publicMenu}
+              aria-expanded={open}
+              aria-label="Toggle public navigation"
+              onClick={() => setOpen((value) => !value)}
+            >
+              Menu
+            </button>
           </div>
         </>
       )}
@@ -41,9 +55,9 @@ export function PublicFooter() {
         <p>Calmer operations for every school day.</p>
       </div>
       <nav aria-label="Footer">
-        <span>Privacy</span>
-        <span>Security</span>
-        <span>Contact</span>
+        <Link to="/#platform">Platform</Link>
+        <Link to="/request-demo">Contact the team</Link>
+        <Link to="/login">Staff login</Link>
         <span>© 2026 Classwise</span>
       </nav>
     </footer>

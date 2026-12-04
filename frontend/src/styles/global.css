@@ -46,6 +46,14 @@ h2,
 h3 {
   font-family: var(--font-display);
 }
+.mockNotice {
+  background: var(--color-sand);
+  color: var(--color-ink);
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+}
 :focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);

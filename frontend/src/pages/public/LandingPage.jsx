@@ -4,15 +4,27 @@ import { PublicLayout } from '../../layouts/PublicLayout.jsx';
 import styles from './publicPages.module.css';
 
 const benefits = [
-  ['For teachers', 'Keep attendance, notes and parent communication in one easy flow.'],
+  ['For teachers', 'Record attendance and marks for your assigned classes and subjects.'],
   ['For leaders', 'See what needs attention and make decisions with confidence.'],
-  ['For families', 'Receive meaningful updates without chasing information.'],
+  ['For administrators', 'Keep school records, staff access and academic setup organized.'],
 ];
 const faqs = [
-  'Can it work with our current process?',
-  'Will it work for a small school?',
-  'How does Classwise protect school data?',
-  'Can our team get help getting started?',
+  [
+    'What can staff manage?',
+    'Authorized staff can manage academic setup, student records, attendance, examinations and report cards. Access depends on role and teaching assignments.',
+  ],
+  [
+    'Who is Classwise built for?',
+    'Classwise focuses on small and rural educational institutions. Request a demo to discuss your school’s workflow.',
+  ],
+  [
+    'How is school access managed?',
+    'Each staff account belongs to a school. The backend checks roles, school status and assignments before returning protected records.',
+  ],
+  [
+    'How does our team get started?',
+    'Request a demo to discuss your institution. School access is provisioned by authorized administrators; there is no public signup.',
+  ],
 ];
 
 function Eyebrow({ children, tone = 'sage' }) {
@@ -30,21 +42,22 @@ export function LandingPage() {
           <Eyebrow tone="sand">BUILT FOR BETTER SCHOOL DAYS</Eyebrow>
           <h1>Less admin. More time for every learner.</h1>
           <p>
-            Classwise brings attendance, exams, communication and insights into one calm, connected
+            Classwise brings attendance, exams, report cards and insights into one calm, connected
             workspace for schools.
           </p>
           <div className={styles.publicCtas}>
-            <Link to="/request-demo">
-              <Button variant="publicPrimary">See Classwise in action</Button>
-            </Link>
-            <a href="#platform">
-              <Button variant="publicSecondary">Explore features</Button>
-            </a>
+            <Button as={Link} to="/request-demo" size="hero" variant="publicPrimary">
+              See Classwise in action
+            </Button>
+            <Button as="a" href="#platform" size="hero" variant="publicSecondary">
+              Explore features
+            </Button>
           </div>
-          <small>✓ No credit card &nbsp;·&nbsp; ✓ Set up with your team</small>
+          <small>Staff-managed access · No public signup</small>
         </div>
         <PreviewCard className={styles.dailyPreview}>
           <h2>Today at a glance</h2>
+          <small>Illustrative synthetic data</small>
           <div className={styles.previewStats}>
             <div className={styles.sagePanel}>
               <strong>92%</strong>
@@ -52,7 +65,7 @@ export function LandingPage() {
             </div>
             <div className={styles.bluePanel}>
               <strong>18</strong>
-              <span>tasks in motion</span>
+              <span>active teachers</span>
             </div>
           </div>
           <b>Grade 9 · Section A</b>
@@ -64,18 +77,18 @@ export function LandingPage() {
               Demo Student 02 <b>Present</b>
             </span>
             <span>
-              Demo Student 03 <b>Late</b>
+              Demo Student 03 <b>Absent</b>
             </span>
           </div>
         </PreviewCard>
       </section>
       <section className={styles.trust}>
-        <p>Built with educators, for the rhythm of real school life</p>
+        <p>Built for the rhythm of the school day</p>
         <div>
-          <span>School community</span>
-          <span>Educator feedback</span>
-          <span>Learning teams</span>
-          <span>Local schools</span>
+          <span>Attendance</span>
+          <span>Academic records</span>
+          <span>Report cards</span>
+          <span>Staff insights</span>
         </div>
       </section>
       <section className={`${styles.platform} ${styles.section}`} id="platform">
@@ -87,10 +100,12 @@ export function LandingPage() {
         <div className={styles.workflow}>
           <div>
             <h3>Attendance that takes a minute, not a meeting.</h3>
-            <p>Give teachers an intuitive daily flow and families timely, clear updates.</p>
+            <p>
+              Give authorized teachers a clear daily register and staff a shared attendance record.
+            </p>
             <ul>
-              <li>Live classroom status</li>
-              <li>Family-ready notifications</li>
+              <li>Present and absent records</li>
+              <li>Draft and submitted registers</li>
               <li>Simple trends for leaders</li>
             </ul>
           </div>
@@ -108,7 +123,7 @@ export function LandingPage() {
                 Demo Student 03 <b>Present</b>
               </span>
               <span>
-                Demo Student 04 <b>Late</b>
+                Demo Student 04 <b>Absent</b>
               </span>
             </div>
           </PreviewCard>
@@ -118,7 +133,7 @@ export function LandingPage() {
             <h3>Report cards that tell the story</h3>
             <div className={styles.reportStudent}>
               <b>Demo Student 01</b>
-              <Eyebrow>Overall · A-</Eyebrow>
+              <Eyebrow>Illustrative marks</Eyebrow>
             </div>
             <div className={styles.markRows}>
               <span>
@@ -141,14 +156,14 @@ export function LandingPage() {
               Bring assessment data together so every report is clear, useful and ready to share.
             </p>
             <ul>
-              <li>Flexible grading</li>
+              <li>Deterministic results</li>
               <li>Progress at a glance</li>
-              <li>Thoughtful family communication</li>
+              <li>Authorized PDF report cards</li>
             </ul>
           </div>
         </div>
       </section>
-      <section className={`${styles.benefits} ${styles.section}`}>
+      <section className={`${styles.benefits} ${styles.section}`} id="roles">
         <header className={styles.sectionHeading}>
           <Eyebrow>A CALMER WAY TO RUN SCHOOL</Eyebrow>
           <h2>More clarity for every role</h2>
@@ -177,7 +192,7 @@ export function LandingPage() {
           <a href="#how-it-works">See how insights work →</a>
         </div>
         <PreviewCard>
-          <span className={styles.aiLabel}>AI-assisted · Review before action</span>
+          <span className={styles.aiLabel}>Illustrative insight · Review before action</span>
           <h3>Attendance pattern to review</h3>
           <p>
             Demo Student 01 has recorded absences across recent marked days. This is a signal for
@@ -209,17 +224,17 @@ export function LandingPage() {
           ))}
         </div>
       </section>
-      <section className={`${styles.faqs} ${styles.section}`}>
+      <section className={`${styles.faqs} ${styles.section}`} id="questions">
         <header className={styles.sectionHeading}>
           <Eyebrow>COMMON QUESTIONS</Eyebrow>
           <h2>Clear answers before you begin</h2>
         </header>
         <div>
-          {faqs.map((faq) => (
-            <article key={faq}>
-              <b>{faq}</b>
-              <span aria-hidden="true">+</span>
-            </article>
+          {faqs.map(([faq, answer]) => (
+            <details key={faq}>
+              <summary>{faq}</summary>
+              <p>{answer}</p>
+            </details>
           ))}
         </div>
       </section>
@@ -227,9 +242,9 @@ export function LandingPage() {
         <Eyebrow tone="blue">READY WHEN YOU ARE</Eyebrow>
         <h2>Make more room for the work that matters.</h2>
         <p>See how Classwise can fit the rhythm of your school.</p>
-        <Link to="/request-demo">
-          <Button variant="publicSecondary">Book your tailored demo</Button>
-        </Link>
+        <Button as={Link} to="/request-demo" size="hero" variant="publicSecondary">
+          Book your tailored demo
+        </Button>
       </section>
     </PublicLayout>
   );

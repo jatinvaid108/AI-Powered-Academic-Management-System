@@ -22,6 +22,7 @@ const schema = z.object({
 export function DemoRequestPage() {
   const navigate = useNavigate();
   const [requestError, setRequestError] = useState('');
+  const [submissionKey] = useState(() => crypto.randomUUID());
   const {
     register,
     handleSubmit,
@@ -40,8 +41,8 @@ export function DemoRequestPage() {
   const submit = async (values) => {
     setRequestError('');
     try {
-      await submitDemoRequest(values);
-      navigate('/request-demo/confirmation', { replace: true });
+      await submitDemoRequest(values, undefined, submissionKey);
+      navigate('/request-demo/confirmation', { replace: true, state: { submitted: true } });
     } catch (error) {
       setRequestError(error.message);
     }
@@ -119,7 +120,11 @@ export function DemoRequestPage() {
               <option>Other staff member</option>
             </SelectField>
           </FormField>
-          <FormField id="schoolSizeRange" label="School size">
+          <FormField
+            id="schoolSizeRange"
+            label="School size"
+            error={errors.schoolSizeRange?.message}
+          >
             <SelectField id="schoolSizeRange" {...register('schoolSizeRange')}>
               <option value="">Select an option</option>
               <option>Up to 250 learners</option>
@@ -128,16 +133,21 @@ export function DemoRequestPage() {
               <option>More than 1,000 learners</option>
             </SelectField>
           </FormField>
-          <FormField id="priorities" label="What would you like to improve?">
+          <FormField
+            id="priorities"
+            label="What would you like to improve?"
+            error={errors.priorities?.message}
+          >
             <textarea
               id="priorities"
               className={styles.textarea}
               rows="4"
+              maxLength={1000}
               placeholder="Attendance, report cards, school-wide visibility…"
               {...register('priorities')}
             />
           </FormField>
-          <Button type="submit" variant="publicPrimary" disabled={isSubmitting}>
+          <Button type="submit" size="form" variant="publicPrimary" disabled={isSubmitting}>
             {isSubmitting ? 'Sending request…' : 'Request a demo'}
           </Button>
         </form>

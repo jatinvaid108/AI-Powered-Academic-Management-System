@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { Spinner } from '../components/ui/Feedback.jsx';
+import { ErrorState, Spinner } from '../components/ui/Feedback.jsx';
 import { roleHome } from '../config/navigation.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { AppLayout } from '../layouts/AppLayout.jsx';
 import { LoginPage } from '../pages/auth/LoginPage.jsx';
+import { AccountLinkPage, AccountSettingsPage } from '../pages/auth/AccountPages.jsx';
+import { PlatformRoutes } from '../pages/platform/PlatformPages.jsx';
 import { SchoolAdminDashboard, WorkspacePlaceholder } from '../pages/app/DashboardPage.jsx';
 import { DemoConfirmationPage } from '../pages/public/DemoConfirmationPage.jsx';
 import { DemoRequestPage } from '../pages/public/DemoRequestPage.jsx';
@@ -18,9 +20,15 @@ function RouteLoading() {
   );
 }
 function ProtectedRoute({ children, roles }) {
-  const { user, status } = useAuth();
+  const { user, status, sessionError, reload } = useAuth();
   const location = useLocation();
   if (status === 'loading') return <RouteLoading />;
+  if (sessionError)
+    return (
+      <main className={styles.centered}>
+        <ErrorState title={sessionError} onRetry={() => reload().catch(() => {})} />
+      </main>
+    );
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/403" replace />;
   return children;
@@ -51,7 +59,7 @@ function NotFoundPage() {
 function LoginGate() {
   const { user, status } = useAuth();
   if (status === 'loading') return <RouteLoading />;
-  return user ? <Navigate to={roleHome[user.role]} replace /> : <LoginPage />;
+  return user ? <Navigate to={roleHome[user.role] || '/403'} replace /> : <LoginPage />;
 }
 
 export function AppRouter() {
@@ -61,6 +69,25 @@ export function AppRouter() {
       <Route path="/request-demo" element={<DemoRequestPage />} />
       <Route path="/request-demo/confirmation" element={<DemoConfirmationPage />} />
       <Route path="/login" element={<LoginGate />} />
+      <Route path="/activate" element={<AccountLinkPage key="activate" mode="activate" />} />
+      <Route path="/forgot-password" element={<AccountLinkPage key="forgot" mode="forgot" />} />
+      <Route path="/reset-password" element={<AccountLinkPage key="reset" mode="reset" />} />
+      <Route
+        path="/admin/settings"
+        element={
+          <Workspace roles={['SCHOOL_ADMIN']}>
+            <AccountSettingsPage />
+          </Workspace>
+        }
+      />
+      <Route
+        path="/teacher/settings"
+        element={
+          <Workspace roles={['TEACHER']}>
+            <AccountSettingsPage />
+          </Workspace>
+        }
+      />
       <Route path="/403" element={<ForbiddenPage />} />
       <Route
         path="/admin/dashboard"
@@ -90,7 +117,7 @@ export function AppRouter() {
         path="/super-admin/*"
         element={
           <Workspace roles={['SUPER_ADMIN']}>
-            <WorkspacePlaceholder />
+            <PlatformRoutes />
           </Workspace>
         }
       />

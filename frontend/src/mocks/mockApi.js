@@ -1,4 +1,5 @@
 import { ApiError } from '../services/apiClient.js';
+import { addMockInquiry, mockFailure, platformMock, resetPlatformMock } from './platformMock.js';
 
 const mockUsers = {
   'admin@classwise.invalid': {
@@ -25,6 +26,8 @@ const mockUsers = {
 };
 
 let currentUser = null;
+const passwords = new Map();
+const consumedTokens = new Set();
 
 export const mockAdminOverview = {
   activeSession: { id: 'demo-session-2026', name: '2026–27' },
@@ -66,11 +69,11 @@ function requireUser() {
 
 export async function mockRequest(path, options = {}) {
   const method = options.method || 'GET';
-  if (path === '/auth/me' && method === 'GET') return delay({ user: currentUser });
+  if (path === '/auth/me' && method === 'GET') return delay({ user: requireUser() });
   if (path === '/auth/login' && method === 'POST') {
     const email = options.body?.email?.toLowerCase();
     const user = mockUsers[email];
-    if (!user || options.body?.password !== 'DemoPassword!1') {
+    if (!user || options.body?.password !== (passwords.get(email) || 'DemoPassword!1')) {
       throw new ApiError({
         status: 401,
         code: 'INVALID_CREDENTIALS',
@@ -82,12 +85,52 @@ export async function mockRequest(path, options = {}) {
     return delay({ user });
   }
   if (path === '/auth/refresh' && method === 'POST') return delay({ user: requireUser() });
+  if (['/auth/activate', '/auth/reset-password'].includes(path) && method === 'POST') {
+    const expected = (path === '/auth/activate' ? 'a' : 'r').repeat(43);
+    if (options.body?.token !== expected || consumedTokens.has(expected))
+      mockFailure('INVALID_OR_EXPIRED_TOKEN', 'Invalid or expired link', 400);
+    const password = options.body?.password || '';
+    if (
+      [...password].length < 12 ||
+      [...password].length > 64 ||
+      new TextEncoder().encode(password).length > 72
+    )
+      mockFailure('INVALID_REQUEST', 'Invalid password length.', 400);
+    consumedTokens.add(expected);
+    passwords.set('admin@classwise.invalid', password);
+    currentUser = null;
+    return delay({ user: mockUsers['admin@classwise.invalid'] });
+  }
+  if (path === '/auth/forgot-password' && method === 'POST')
+    return delay({
+      message: 'If eligible, recovery instructions will be sent by the configured channel',
+    });
+  if (path === '/auth/change-password' && method === 'POST') {
+    const user = requireUser();
+    if (options.body?.currentPassword !== (passwords.get(user.email) || 'DemoPassword!1'))
+      mockFailure('INVALID_CREDENTIALS', 'Current password is incorrect.', 401);
+    const password = options.body.newPassword || '';
+    if (
+      [...password].length < 12 ||
+      [...password].length > 64 ||
+      new TextEncoder().encode(password).length > 72
+    )
+      mockFailure('INVALID_REQUEST', 'Invalid password length.', 400);
+    passwords.set(user.email, password);
+    currentUser = null;
+    return delay({ user });
+  }
   if (path === '/auth/logout' && method === 'POST') {
     currentUser = null;
     document.cookie = 'cw_csrf=; path=/; max-age=0';
     return delay(null);
   }
-  if (path === '/demo-requests' && method === 'POST') return delay({ message: 'Request received' });
+  if (path === '/demo-requests' && method === 'POST')
+    return delay(addMockInquiry(options.body, options.headers));
+  if (path.startsWith('/platform/')) {
+    const result = structuredClone(platformMock(path, options, requireUser()));
+    return delay(result);
+  }
   if (path === '/admin/overview' && method === 'GET') {
     const user = requireUser();
     if (user.role !== 'SCHOOL_ADMIN')
@@ -107,4 +150,7 @@ export async function mockRequest(path, options = {}) {
 
 export function resetMockSession() {
   currentUser = null;
+  passwords.clear();
+  consumedTokens.clear();
+  resetPlatformMock();
 }

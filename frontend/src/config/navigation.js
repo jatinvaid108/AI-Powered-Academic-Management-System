@@ -9,6 +9,7 @@ export const navigationByRole = {
     { label: 'Overview', to: '/super-admin/dashboard' },
     { label: 'Schools', to: '/super-admin/schools' },
     { label: 'Demo inquiries', to: '/super-admin/demo-requests' },
+    { label: 'Account settings', to: '/super-admin/settings' },
   ],
   SCHOOL_ADMIN: [
     {

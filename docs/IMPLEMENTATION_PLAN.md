@@ -104,6 +104,8 @@ Backend-only update: public submission implementation and isolated automated tes
 
 ### Phase 3 — Authentication and security (F02, F15)
 
+B3.2 foundation: school, user, conditional token and audit schema declarations, bcrypt/JWT/opaque-token utilities, and an explicit index-plan/setup tool were added with isolated tests. This is not the Phase 3 gate: live index creation and database integration verification, authorized provisioning, auth endpoints, session/CSRF policies and frontend remain pending.
+
 **Dependencies:** Phase 1; confirm JWT lifetime, cookie/session strategy, revocation, activation/recovery mechanism and optional email before affected implementation.
 
 - [ ] Build `schools`, `users`, applicable `auditEvents` foundation and conditional `authTokens` only as needed; unique normalized account identifiers, allowed role enum, bcrypt hashing, valid school association. No student credentials.

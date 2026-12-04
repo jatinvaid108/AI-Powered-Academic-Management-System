@@ -1,5 +1,7 @@
 # Classwise API contract
 
+B3.2 adds internal models and security utilities only. No authentication endpoints or session contracts are implemented; activation, recovery, cookie and refresh policies remain open.
+
 This document records implemented backend behavior. The common prefix is `/api`.
 
 ## GET /api/health

@@ -1,0 +1,20 @@
+import mongoose from 'mongoose';
+
+const schema = new mongoose.Schema({
+  schoolId: { type: mongoose.Schema.Types.ObjectId, ref: 'School', default: null },
+  actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  action: { type: String, required: true, enum: ['SCHOOL_STATUS_CHANGED', 'ACCOUNT_CREATED', 'ACCOUNT_STATUS_CHANGED', 'ACCOUNT_ROLE_CHANGED', 'PASSWORD_CHANGED'] },
+  entityType: { type: String, required: true, enum: ['SCHOOL', 'USER'] },
+  entityId: { type: mongoose.Schema.Types.ObjectId, required: true },
+  occurredAt: { type: Date, required: true, default: Date.now },
+  reason: { type: String, trim: true, maxlength: 500 },
+  requestId: { type: String, maxlength: 100 },
+}, { collection: 'auditEvents', strict: 'throw', bufferCommands: false });
+schema.index({ schoolId: 1, occurredAt: -1 });
+schema.index({ schoolId: 1, entityType: 1, entityId: 1, occurredAt: -1 });
+for (const operation of ['updateOne', 'updateMany', 'findOneAndUpdate', 'replaceOne', 'findOneAndReplace', 'deleteOne', 'deleteMany', 'findOneAndDelete']) {
+  schema.pre(operation, function () { throw new Error('Audit events are append-only'); });
+}
+schema.pre('save', function () { if (!this.isNew) throw new Error('Audit events are append-only'); });
+schema.pre('deleteOne', { document: true, query: false }, function () { throw new Error('Audit events are append-only'); });
+export const AuditEvent = mongoose.model('AuditEvent', schema);

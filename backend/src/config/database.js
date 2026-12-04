@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 export async function connectDatabase(uri) {
-  await mongoose.connect(uri, { maxPoolSize: 10, serverSelectionTimeoutMS: 5000, autoIndex: false });
+  await mongoose.connect(uri, { maxPoolSize: 10, serverSelectionTimeoutMS: 5000, autoIndex: false, autoCreate: false });
 }
 
 export function databaseReady() {

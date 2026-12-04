@@ -53,7 +53,7 @@ At each phase handoff, report files changed, actual non-Git checks, outstanding 
 | --- | --- | --- | --- |
 | 1 | Project setup and backend foundation | Existing folder | Partial — folder/Git init confirmed only |
 | 2 | Public website and demo requests | 1 | Not started |
-| 3 | Authentication and security | 1 | Not started |
+| 3 | Authentication and security | 1 | Backend B3 implemented and isolated tests verified; frontend/live DB pending |
 | 4 | Super Admin | 2 demo inbox, 3 | Not started |
 | 5 | School Admin academic setup | 4 | Not started |
 | 6 | Teacher workspace | 5 | Not started |
@@ -104,17 +104,17 @@ Backend-only update: public submission implementation and isolated automated tes
 
 ### Phase 3 — Authentication and security (F02, F15)
 
-B3.2 foundation: school, user, conditional token and audit schema declarations, bcrypt/JWT/opaque-token utilities, and an explicit index-plan/setup tool were added with isolated tests. This is not the Phase 3 gate: live index creation and database integration verification, authorized provisioning, auth endpoints, session/CSRF policies and frontend remain pending.
+B3 backend implementation: school/user/token/audit foundations now include sessions; login, logout, current user, refresh rotation/reuse detection, CSRF/origin checks, activation, recovery/reset, password change, reusable role/tenant helpers and an owner-gated Super Admin CLI are implemented with isolated tests. The approved lifecycle is 15-minute JWT access cookies, seven-day opaque refresh sessions, strict same-origin request checks and mock-only email. Live index/transaction, hosted-proxy, Node 24 and frontend work remain pending.
 
 **Dependencies:** Phase 1; confirm JWT lifetime, cookie/session strategy, revocation, activation/recovery mechanism and optional email before affected implementation.
 
-- [ ] Build `schools`, `users`, applicable `auditEvents` foundation and conditional `authTokens` only as needed; unique normalized account identifiers, allowed role enum, bcrypt hashing, valid school association. No student credentials.
-- [ ] Define server auth middleware, role guards, verified tenant identity, disabled-account/suspended-school checks, input validation and safe denial by default. Prevent client role/school spoofing; establish CSRF/origin protections for selected cookie flow.
-- [ ] Implement login, logout, current-session/current-user operations (proposed `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`); rotate/revoke/expire sessions according to approved lifecycle. Generic login failures, rate limit, no plaintext credentials.
-- [ ] Provide controlled initial Super Admin provisioning using environment-guarded owner-approved workflow; no fixed production passwords. Do not execute against a real database without approval.
+- [x] Build `schools`, `users`, applicable `auditEvents` foundation and conditional `authTokens` only as needed; unique normalized account identifiers, allowed role enum, bcrypt hashing, valid school association. No student credentials. Live indexes remain pending.
+- [x] Define server auth middleware, role guards, verified tenant identity, disabled-account/suspended-school checks, input validation and safe denial by default. Prevent client role/school spoofing; establish CSRF/origin protections for selected cookie flow. Assignment authorization remains for its later module.
+- [x] Implement login, logout, current-session/current-user operations (proposed `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`); rotate/revoke/expire sessions according to approved lifecycle. Generic login failures, rate limit, no plaintext credentials. Live transaction/index validation remains pending.
+- [x] Provide controlled initial Super Admin provisioning using environment-guarded owner-approved workflow; no fixed production passwords. Do not execute against a real database without approval.
 - [ ] Implement common `/login` using actual desktop `26:32` and mobile `26:93` designs, password visibility toggle, accessible form, loading/error states, role-specific redirect and protected route shell.
-- [ ] Implement derived activation/set-password, forgot/reset password pages and matching backend actions when workflow approved; use short-lived single-use tokens, hashed token storage where applicable, neutral account-existence response. Verify delivery via approved channel; never pretend email works.
-- [ ] Test login/logout/expired or invalid session, unauthorized roles, school suspension/account deactivation including old sessions, token misuse, brute-force controls, cookie/CSRF/origin behavior and cross-tenant rejection. Use controlled fixtures; no student role route.
+- [ ] Implement derived activation/set-password, forgot/reset password pages and matching backend actions when workflow approved; backend is complete, but frontend and real delivery remain pending.
+- [x] Test login/logout/expired or invalid session, unauthorized roles, school suspension/account deactivation including old sessions, token misuse, brute-force controls, cookie/CSRF/origin behavior and cross-tenant rejection. Use controlled fixtures; no student role route. Real MongoDB transaction/index and hosted cookie/proxy checks remain pending.
 
 **Gate:** All three roles can authenticate through approved setup and reach their allowed workspace shell; unauthorized access denied server-side. Pending recovery/activation decisions explicitly block those tasks, not unrelated implementation.
 
@@ -324,7 +324,8 @@ Do not hold unrelated development when one decision remains open. Label blocked 
 | --- | --- | --- |
 | 1 | Backend foundation reviewed; configuration validation and HTTP tests run without live credentials; see backend README. | Node 24, real isolated database connection, frontend/proxy, owner Git checks, and combined Phase 1 gate remain pending. |
 | 2 | Demo-request backend implemented and isolated tests run with a test-only injected repository. | Real database/index/concurrency verification, public frontend and combined phase gate remain pending. |
-| 3–12 | No implementation evidence yet | All tasks pending |
+| 3 | 2026-12-04: B3 backend auth/session/authorization implementation, isolated HTTP/security tests, docs and owner-gated provisioning script completed. | Frontend auth screens, live isolated replica-set indexes/transactions, Node 24, email provider decision/delivery, hosted proxy/cookie verification, and owner Git checks remain pending. |
+| 4–12 | No implementation evidence yet | All tasks pending |
 
 After each authorized phase/task, append a brief entry with date, tasks completed, files changed, checks actually run and results, outstanding blockers/decisions, owner actions (including Git checks), and next proposed task. Do not fabricate a test log, commit SHA or deployment URL. The owner controls when to commit, push and start the next phase.
 

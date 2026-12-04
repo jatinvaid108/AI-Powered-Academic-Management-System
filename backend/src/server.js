@@ -2,6 +2,9 @@ import { createApp } from './app.js';
 import { loadConfig } from './config/env.js';
 import { connectDatabase, databaseReady, disconnectDatabase } from './config/database.js';
 import { createLogger } from './config/logger.js';
+import { createMongoAuthRepository } from './modules/auth/auth.repository.js';
+import { createAuthService } from './modules/auth/auth.service.js';
+import { createEmailDelivery } from './modules/auth/emailDelivery.js';
 
 let config;
 try {
@@ -19,7 +22,8 @@ try {
   process.exit(1);
 }
 
-const app = createApp({ origin: config.APP_ORIGIN, logger, isDatabaseReady: databaseReady });
+const authService = createAuthService({ repository: createMongoAuthRepository(), config, emailDelivery: createEmailDelivery(config.EMAIL_DELIVERY_MODE) });
+const app = createApp({ origin: config.APP_ORIGIN, logger, isDatabaseReady: databaseReady, authService, secureCookies: config.NODE_ENV === 'production' });
 const server = app.listen(config.PORT, '0.0.0.0', () => logger.info('Server listening'));
 server.on('error', () => { logger.fatal('Server failed'); process.exit(1); });
 

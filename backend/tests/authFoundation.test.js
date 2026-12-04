@@ -10,7 +10,7 @@ import { generateOpaqueToken, digestOpaqueToken, tokenUsable, signAccessToken, v
 import { indexPlan } from '../src/config/indexPlan.js';
 
 const secret = 'test-only-secret-that-is-at-least-32-characters';
-const options = { secret, issuer: 'test-issuer', audience: 'test-audience', nowSeconds: 1000 };
+const options = { secret, issuer: 'test-issuer', audience: 'test-audience', sessionId: 'session-id', nowSeconds: 1000 };
 const schoolId = new mongoose.Types.ObjectId();
 const base = { name: 'Demo Teacher', email: ' Demo@Example.invalid ', role: 'TEACHER', schoolId, status: 'INVITED' };
 

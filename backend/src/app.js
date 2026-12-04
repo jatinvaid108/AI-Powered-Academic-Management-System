@@ -6,8 +6,9 @@ import { requestLogger } from './middleware/requestLogger.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createDemoRequestRouter } from './modules/demoRequests/demoRequest.routes.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
 
-export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository }) {
+export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false }) {
   const app = express();
   app.disable('x-powered-by');
   // Trust proxy remains disabled until actual forwarding infrastructure is verified.
@@ -24,6 +25,7 @@ export function createApp({ origin, logger, isDatabaseReady, demoRequestReposito
   });
 
   app.use('/api/demo-requests', createDemoRequestRouter(demoRequestRepository));
+  if (authService) app.use('/api/auth', createAuthRouter({ authService, origin, secureCookies }));
 
   app.use(notFound);
   app.use(errorHandler(logger));

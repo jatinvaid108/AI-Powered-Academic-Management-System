@@ -19,6 +19,14 @@ The Classwise frontend is a React 19/Vite 8 single-page application for the thre
 
 The development proxy forwards `/api` to `http://localhost:5000`; start the backend independently when testing real integration. Keep `VITE_ENABLE_MOCK_API=false` for real backend work. For an isolated synthetic visual/auth walkthrough only, set it to `true` in a local development `.env`; use `admin@classwise.invalid` and `DemoPassword!1`.
 
+## F4 Teacher workspace
+
+The Teacher workspace provides assigned class and subject views, an authorized searchable/filterable student directory and profile, class teacher attendance drafts/submission/history/summaries, assigned subject marks drafts/submission for open examinations, and the shared account settings/password and sign-out flows. It uses `/api/teacher`, `/api/attendance` and `/api/examinations` via the centralized API client. Server role, tenant and assignment checks remain authoritative; the interface hides attendance detail unless the active class teacher assignment is present. A backend review found that the teacher student-detail response currently includes attendance history for subject-only teachers who have an assignment. The UI suppresses that detail, but backend enforcement needs owner-authorized follow-up.
+
+Mock mode has synthetic Teacher data and supports the same page flows in memory. It is only enabled through `VITE_ENABLE_MOCK_API=true` during development and never takes over after a real API error. Marks keep missing entries blank, preserve zero as a score, represent examination absence separately, and validate the configured maximum and two-decimal precision before writing. Attendance submission requires every eligible student to be marked. Submitted attendance is read-only for teachers.
+
+F4 verification commands: `npm test`, `npm run lint`, `npm run format:check`, `npm run build`, and `npm run test:e2e:mock` (synthetic-only browser flow).
+
 ### Verify live local CSRF handling
 
 Start the existing backend and frontend dev servers with `EMAIL_PROVIDER` and database settings left in their private environment files. Sign in through `http://localhost:5173`, then inspect browser Application → Cookies for the current host: `cw_csrf` should have `Path=/`, `SameSite=Strict`, and should not be HttpOnly; `cw_access` remains HttpOnly at `/api`, and `cw_refresh` remains HttpOnly at `/api/auth`. Check cookie attributes only; do not copy or print cookie values.
@@ -27,15 +35,15 @@ Reload the app and confirm `/api/auth/me` restores the session. After the 15-min
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start Vite at `http://localhost:5173` |
-| `npm run build` | Make a production build |
-| `npm run lint` | Run ESLint |
-| `npm test` | Run Vitest and React Testing Library tests |
-| `npm run test:e2e` | Run Playwright browser checks (install browsers first if needed) |
-| `npm run format:check` | Verify project formatting |
-| `npm run audit:production` | Audit production dependencies |
+| Command                    | Purpose                                                          |
+| -------------------------- | ---------------------------------------------------------------- |
+| `npm run dev`              | Start Vite at `http://localhost:5173`                            |
+| `npm run build`            | Make a production build                                          |
+| `npm run lint`             | Run ESLint                                                       |
+| `npm test`                 | Run Vitest and React Testing Library tests                       |
+| `npm run test:e2e`         | Run Playwright browser checks (install browsers first if needed) |
+| `npm run format:check`     | Verify project formatting                                        |
+| `npm run audit:production` | Audit production dependencies                                    |
 
 ## Figma fidelity notes
 
@@ -51,16 +59,16 @@ Netlify must proxy same-origin `/api` to the Render backend before cookie/CSRF h
 
 F3 implements the School Admin academic setup, teacher/student administration and attendance workflows. All mutations use the centralized cookie/CSRF client; tenant identity is never supplied as frontend authorization. Real requests go to the implemented `/api/admin` and `/api/attendance` endpoints. Verification remains synthetic: no database fixture, live mutation, provider request, additional initial Super Admin, environment-file edit or backend modification was performed.
 
-| Route | Workflows |
-| --- | --- |
-| `/admin/dashboard` | Actual school aggregates, active session, stored attendance counts, administrative activity and functional setup/registration links |
-| `/admin/sessions` | Search/status/pagination, create/edit planned sessions, confirmed activation/closure; one active session enforced by the backend |
-| `/admin/subjects` | Search/status/pagination, create/edit name/code, archive/reactivate |
-| `/admin/classes` and `/:entityId` | Session/status/search/pagination, class/section creation/editing, subject multiselect, archive/reactivate, roster and assignment views |
-| `/admin/teachers` and `/:entityId` | Search/status/pagination, account provisioning, profile editing, confirmed disable/restore, activation reissue, teaching assignments |
-| `/admin/students` and `/:entityId` | Search/admission/session/class/status filters, pagination, registration, profile editing, status management, enrollment, transfer and predecessor history |
-| `/admin/assignments` | Session/class/teacher/status filters, pagination, class/subject responsibility creation and effective-date end form |
-| `/admin/attendance` | Daily scope selection, date-valid roster, Present/Absent/unmarked distinctions, draft save, confirmed submission, reasoned corrections, history and date-range/student/class summaries |
+| Route                              | Workflows                                                                                                                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/admin/dashboard`                 | Actual school aggregates, active session, stored attendance counts, administrative activity and functional setup/registration links                                                    |
+| `/admin/sessions`                  | Search/status/pagination, create/edit planned sessions, confirmed activation/closure; one active session enforced by the backend                                                       |
+| `/admin/subjects`                  | Search/status/pagination, create/edit name/code, archive/reactivate                                                                                                                    |
+| `/admin/classes` and `/:entityId`  | Session/status/search/pagination, class/section creation/editing, subject multiselect, archive/reactivate, roster and assignment views                                                 |
+| `/admin/teachers` and `/:entityId` | Search/status/pagination, account provisioning, profile editing, confirmed disable/restore, activation reissue, teaching assignments                                                   |
+| `/admin/students` and `/:entityId` | Search/admission/session/class/status filters, pagination, registration, profile editing, status management, enrollment, transfer and predecessor history                              |
+| `/admin/assignments`               | Session/class/teacher/status filters, pagination, class/subject responsibility creation and effective-date end form                                                                    |
+| `/admin/attendance`                | Daily scope selection, date-valid roster, Present/Absent/unmarked distinctions, draft save, confirmed submission, reasoned corrections, history and date-range/student/class summaries |
 
 Academic forms use readable reference selectors rather than requiring users to enter database identifiers. Reference lists traverse server pagination. Server failures remain errors; there is no automatic mock fallback. Pending mutations prevent duplicate submission and modal dismissal; empty, loading, error/retry and success states reuse established controls. Mobile tables scroll within their container. Closed mobile navigation is hidden from keyboard access; the open drawer traps focus and supports Escape and an internal close control.
 
@@ -86,16 +94,16 @@ The client restores `/auth/me` using the existing single-flight cookie refresh, 
 
 Super Admin routes:
 
-| Route | Implemented behavior |
-| --- | --- |
-| `/super-admin/dashboard` | School/account/inquiry counts, recent schools, platform audit activity and quick actions |
-| `/super-admin/schools` | Server-backed search, status filter, sort and pagination |
-| `/super-admin/schools/new` | Registration with validated institution/contact fields |
-| `/super-admin/schools/:schoolId` | Details, editing, confirmed suspension/reactivation |
-| `/super-admin/schools/:schoolId/admins` | Directory/search/filter/pagination, provisioning, disable/restore and activation reissue |
-| `/super-admin/demo-requests` | Searchable, filtered, paginated inquiry inbox |
+| Route                                   | Implemented behavior                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `/super-admin/dashboard`                | School/account/inquiry counts, recent schools, platform audit activity and quick actions       |
+| `/super-admin/schools`                  | Server-backed search, status filter, sort and pagination                                       |
+| `/super-admin/schools/new`              | Registration with validated institution/contact fields                                         |
+| `/super-admin/schools/:schoolId`        | Details, editing, confirmed suspension/reactivation                                            |
+| `/super-admin/schools/:schoolId/admins` | Directory/search/filter/pagination, provisioning, disable/restore and activation reissue       |
+| `/super-admin/demo-requests`            | Searchable, filtered, paginated inquiry inbox                                                  |
 | `/super-admin/demo-requests/:requestId` | Inquiry/contact details, confirmed NEW/CONTACTED/CLOSED transitions and manual onboarding link |
-| `/super-admin/settings` | Profile display, password change and shared sign-out |
+| `/super-admin/settings`                 | Profile display, password change and shared sign-out                                           |
 
 All use the centralized real `/api/platform` and `/api/auth` contracts. There are no Super Admin academic-record, billing, tenant-deletion, public signup or student/parent routes. Empty, loading and retryable error states use shared components. Modals trap focus, restore it on close, support Escape, and prevent dismissal while mutations are pending.
 

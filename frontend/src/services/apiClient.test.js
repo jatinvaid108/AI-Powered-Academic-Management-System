@@ -15,7 +15,9 @@ describe('apiRequest', () => {
     document.cookie = 'cw_csrf=root-scoped-token; path=/';
     const fetch = vi.fn().mockResolvedValue(jsonResponse(200, { saved: true }));
     vi.stubGlobal('fetch', fetch);
-    await expect(apiRequest('/demo-requests', { method: 'POST', body: { name: 'Synthetic' } })).resolves.toEqual({ saved: true });
+    await expect(
+      apiRequest('/demo-requests', { method: 'POST', body: { name: 'Synthetic' } }),
+    ).resolves.toEqual({ saved: true });
     const [, options] = fetch.mock.calls[0];
     expect(options.headers.get('X-CSRF-Token')).toBe('root-scoped-token');
     expect(options.credentials).toBe('include');
@@ -127,7 +129,8 @@ describe('apiRequest', () => {
 
   it('sends the root-scoped CSRF token during login-session restoration and retries /auth/me', async () => {
     document.cookie = 'cw_csrf=session-csrf; path=/';
-    const fetch = vi.fn()
+    const fetch = vi
+      .fn()
       .mockResolvedValueOnce(jsonResponse(401, { error: { code: 'INVALID_SESSION' } }))
       .mockResolvedValueOnce(jsonResponse(200, { user: { id: 'restored' } }))
       .mockResolvedValueOnce(jsonResponse(200, { user: { id: 'restored' } }));

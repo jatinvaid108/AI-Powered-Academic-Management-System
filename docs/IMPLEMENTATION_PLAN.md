@@ -11,15 +11,15 @@ The project owner has confirmed that the `ClassWise` folder already exists and `
 
 Read root `AGENTS.md` first. The following project documents are located in `ClassWise/docs/` (paths relative to repository root):
 
-| Document | Responsibility |
-| --- | --- |
-| `docs/PROJECT_OVERVIEW.md` | Product goals and scope |
-| `docs/TECH_STACK.md` | MERN stack, proposed libraries and technical conventions |
-| `docs/FEATURES.md` | Current functional requirements, permissions and acceptance criteria |
-| `docs/DATABASE_DESIGN.md` | MongoDB data model, indexes, relationships and integrity |
-| `docs/FRONTEND_DESIGN_SPEC.md` | Actual Figma design handoff and implementation constraints |
-| `docs/DEPLOYMENT.md` | Netlify, Render, Atlas and deployment/security requirements |
-| `docs/IMPLEMENTATION_PLAN.md` | This roadmap, task status and completion gates |
+| Document                       | Responsibility                                                       |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `docs/PROJECT_OVERVIEW.md`     | Product goals and scope                                              |
+| `docs/TECH_STACK.md`           | MERN stack, proposed libraries and technical conventions             |
+| `docs/FEATURES.md`             | Current functional requirements, permissions and acceptance criteria |
+| `docs/DATABASE_DESIGN.md`      | MongoDB data model, indexes, relationships and integrity             |
+| `docs/FRONTEND_DESIGN_SPEC.md` | Actual Figma design handoff and implementation constraints           |
+| `docs/DEPLOYMENT.md`           | Netlify, Render, Atlas and deployment/security requirements          |
+| `docs/IMPLEMENTATION_PLAN.md`  | This roadmap, task status and completion gates                       |
 
 Latest owner decisions override outdated statements: three active login roles (Super Admin, School Admin, Teacher), no student account or self-service portal in the MVP. Basic staff-managed student records remain mandatory. School Admin creates academic structure, student enrollments and teacher assignments by the current proposed permission model. Teachers manage authorized academic data, not unrestricted student registration or class creation. Class-teacher and subject-teacher permissions are assignments, not extra login roles. Do not silently finalize unresolved policies.
 
@@ -49,20 +49,20 @@ At each phase handoff, report files changed, actual non-Git checks, outstanding 
 
 ## 4. Roadmap and dependencies
 
-| Phase | Module | Depends on | Status |
-| --- | --- | --- | --- |
-| 1 | Project setup and backend foundation | Existing folder | Partial — folder/Git init confirmed only |
-| 2 | Public website and demo requests | 1 | Not started |
-| 3 | Authentication and security | 1 | Backend B3 implemented and isolated tests verified; frontend/live DB pending |
-| 4 | Super Admin | 2 demo inbox, 3 | Not started |
-| 5 | School Admin academic setup | 4 | Backend implemented; frontend and live verification pending |
-| 6 | Teacher workspace | 5 | Backend implemented; frontend and live verification pending |
-| 7 | Attendance | 5, 6 | Backend implemented; frontend and live verification pending |
-| 8 | Examinations, marks and results | 5, 6 | Backend B7 implemented and isolated tests verified; frontend/live DB pending |
-| 9 | Report cards | 8, 7 for attendance summary | Not started |
-| 10 | Analytics and AI | 7, 8, 9 for reviewed report remarks | Not started |
-| 11 | Responsive UI and accessibility polish | 2–10 | Not started |
-| 12 | Final testing and authorized deployment | 1–11 | Not started |
+| Phase | Module                                  | Depends on                          | Status                                                                       |
+| ----- | --------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- |
+| 1     | Project setup and backend foundation    | Existing folder                     | Partial — folder/Git init confirmed only                                     |
+| 2     | Public website and demo requests        | 1                                   | Not started                                                                  |
+| 3     | Authentication and security             | 1                                   | Backend B3 implemented and isolated tests verified; frontend/live DB pending |
+| 4     | Super Admin                             | 2 demo inbox, 3                     | Not started                                                                  |
+| 5     | School Admin academic setup             | 4                                   | Backend implemented; frontend and live verification pending                  |
+| 6     | Teacher workspace                       | 5                                   | Backend implemented; frontend and live verification pending                  |
+| 7     | Attendance                              | 5, 6                                | Backend implemented; frontend and live verification pending                  |
+| 8     | Examinations, marks and results         | 5, 6                                | Backend B7 implemented and isolated tests verified; frontend/live DB pending |
+| 9     | Report cards                            | 8, 7 for attendance summary         | Not started                                                                  |
+| 10    | Analytics and AI                        | 7, 8, 9 for reviewed report remarks | Not started                                                                  |
+| 11    | Responsive UI and accessibility polish  | 2–10                                | Not started                                                                  |
+| 12    | Final testing and authorized deployment | 1–11                                | Not started                                                                  |
 
 Implement progressively: earlier dashboards can show genuine empty/unavailable states for modules not yet integrated. Phase 11 is final polishing, not permission to postpone accessibility or responsive behavior in earlier phases. Phase 12 is final testing, not the first time tests are written.
 
@@ -237,54 +237,54 @@ B4 backend implementation is complete with isolated HTTP/model tests: Super Admi
 
 These routes are **proposed** conventions, not an existing router or a new product specification. Use nested routes/layouts and shared forms/dialogs where appropriate; a create/edit operation need not become a standalone page. Keep route contracts and navigation consistent, avoid duplicate views for the same action, and enforce backend access regardless of route visibility. Existing Figma references are listed in FEATURES and FRONTEND_DESIGN_SPEC. `Derived` means extend the existing design system, not create an unrelated design. An existing design does not override feature permissions.
 
-| Page or view | Proposed route | Access | Design | Phase |
-| --- | --- | --- | --- | --- |
-| Landing | `/` | Public | Figma `9:2`; mobile adaptation | 2 |
-| Request Demo | `/request-demo` | Public | Figma `15:2` | 2 |
-| Demo confirmation | `/request-demo/confirmation` | Public; no personal data | Figma `15:56` | 2 |
-| Login | `/login` | Public | Figma `26:32`, `26:93` | 3 |
-| Activate / set password | `/activate` | Valid invite; conditional | Derived auth | 3 |
-| Forgot password | `/forgot-password` | Public; conditional | Derived auth | 3 |
-| Reset password | `/reset-password` | Valid reset token; conditional | Derived auth | 3 |
-| Platform overview | `/super-admin/dashboard` | Super Admin | Derived dashboard | 4 |
-| Schools | `/super-admin/schools` | Super Admin | Derived directory | 4 |
-| Register school | `/super-admin/schools/new` | Super Admin | Derived form | 4 |
-| School details / edit | `/super-admin/schools/:schoolId` | Super Admin | Derived detail | 4 |
-| School administrator management | `/super-admin/schools/:schoolId/admins` | Super Admin | Derived directory/form | 4 |
-| Demo inquiries / details | `/super-admin/demo-requests` | Super Admin | Derived table/detail; proposed | 4 |
-| Platform usage | `/super-admin/dashboard` (aggregate section) | Super Admin | Derived dashboard | 4 |
-| School overview | `/admin/dashboard` | School Admin | Figma `30:163` | 5; metrics integrated 7–10 |
-| Academic sessions | `/admin/sessions` | School Admin | Derived directory/form | 5 |
-| Classes / sections | `/admin/classes` | School Admin | Derived directory/form | 5 |
-| Class details / roster | `/admin/classes/:classId` | School Admin | Derived detail | 5 |
-| Subjects | `/admin/subjects` | School Admin | Derived directory/form | 5 |
-| Teachers | `/admin/teachers` | School Admin | Derived directory/form | 5 |
-| Teacher details / assignments | `/admin/teachers/:teacherId` | School Admin | Derived detail | 5 |
-| Teacher assignment management | `/admin/assignments` or teacher/class detail tab | School Admin | Derived form/table | 5 |
-| Students / registration | `/admin/students` | School Admin | Figma `33:253`; derived form | 5 |
-| Student details / enrollment history | `/admin/students/:studentId` | School Admin | Figma `34:526`; derived editing | 5; academic tabs integrated 7–10 |
-| Teacher overview | `/teacher/dashboard` | Teacher | Derived dashboard | 6 |
-| My Classes | `/teacher/classes` | Teacher | Derived class list | 6 |
-| Class details / student roster | `/teacher/classes/:classId` | Assigned Teacher | Derived table/detail | 6 |
-| Assigned students | `/teacher/students` | Assigned Teacher | Derived directory | 6 |
-| Individual student details | `/teacher/students/:studentId` | Assigned Teacher | Derived from Figma `34:526` | 6; academic tabs integrated 7–10 |
-| Admin attendance / register | `/admin/attendance` | School Admin | Figma `35:669` | 7 |
-| Teacher attendance / register | `/teacher/attendance` | Authorized Teacher | Derived from `35:669` | 7 |
-| Attendance history | Within attendance and student detail views | Scoped staff | Derived table/chart | 7 |
-| Examinations | `/admin/examinations` | School Admin | Derived table | 8 |
-| Create / edit / exam details | `/admin/examinations/new`, `/admin/examinations/:examId` | School Admin | Derived form/detail | 8 |
-| Admin marks / results | `/admin/examinations/:examId/results` | School Admin | Derived grid | 8 |
-| Teacher exams / details | `/teacher/examinations`, `/teacher/examinations/:examId` | Assigned Teacher | Derived table/detail | 8 |
-| Teacher marks entry | `/teacher/marks` | Authorized subject/class assignment | Derived grid/form | 8 |
-| Student subject marks and results | Student detail tabs in authorized workspace | Scoped staff | Derived detail/table | 8 |
-| Admin report cards / approvals | `/admin/report-cards` | School Admin | Derived list/detail | 9 |
-| Teacher report cards / preview | `/teacher/report-cards` | Authorized class teacher | Derived list/detail | 9 |
-| Report details / PDF preview | Role workspace report detail, or dialog in student detail | Authorized staff | Derived detail | 9 |
-| Academic analytics and AI | `/admin/analytics` | School Admin | Derived dashboard/charts | 10 |
-| Insights and remarks | `/teacher/insights` | Assigned Teacher | Derived dashboard/detail | 10 |
-| Account / profile / settings | `/<role-prefix>/settings` or account menu | Authenticated role | Derived shell; approved actions only | 3–11 |
-| Forbidden / not found | `/403`, route fallback | Applicable users | Derived shell | 3, 11 |
-| Privacy / terms / contact / help | Approved routes or external destinations only | As approved | Derived public/app shell | 11; conditional on content |
+| Page or view                         | Proposed route                                            | Access                              | Design                               | Phase                            |
+| ------------------------------------ | --------------------------------------------------------- | ----------------------------------- | ------------------------------------ | -------------------------------- |
+| Landing                              | `/`                                                       | Public                              | Figma `9:2`; mobile adaptation       | 2                                |
+| Request Demo                         | `/request-demo`                                           | Public                              | Figma `15:2`                         | 2                                |
+| Demo confirmation                    | `/request-demo/confirmation`                              | Public; no personal data            | Figma `15:56`                        | 2                                |
+| Login                                | `/login`                                                  | Public                              | Figma `26:32`, `26:93`               | 3                                |
+| Activate / set password              | `/activate`                                               | Valid invite; conditional           | Derived auth                         | 3                                |
+| Forgot password                      | `/forgot-password`                                        | Public; conditional                 | Derived auth                         | 3                                |
+| Reset password                       | `/reset-password`                                         | Valid reset token; conditional      | Derived auth                         | 3                                |
+| Platform overview                    | `/super-admin/dashboard`                                  | Super Admin                         | Derived dashboard                    | 4                                |
+| Schools                              | `/super-admin/schools`                                    | Super Admin                         | Derived directory                    | 4                                |
+| Register school                      | `/super-admin/schools/new`                                | Super Admin                         | Derived form                         | 4                                |
+| School details / edit                | `/super-admin/schools/:schoolId`                          | Super Admin                         | Derived detail                       | 4                                |
+| School administrator management      | `/super-admin/schools/:schoolId/admins`                   | Super Admin                         | Derived directory/form               | 4                                |
+| Demo inquiries / details             | `/super-admin/demo-requests`                              | Super Admin                         | Derived table/detail; proposed       | 4                                |
+| Platform usage                       | `/super-admin/dashboard` (aggregate section)              | Super Admin                         | Derived dashboard                    | 4                                |
+| School overview                      | `/admin/dashboard`                                        | School Admin                        | Figma `30:163`                       | 5; metrics integrated 7–10       |
+| Academic sessions                    | `/admin/sessions`                                         | School Admin                        | Derived directory/form               | 5                                |
+| Classes / sections                   | `/admin/classes`                                          | School Admin                        | Derived directory/form               | 5                                |
+| Class details / roster               | `/admin/classes/:classId`                                 | School Admin                        | Derived detail                       | 5                                |
+| Subjects                             | `/admin/subjects`                                         | School Admin                        | Derived directory/form               | 5                                |
+| Teachers                             | `/admin/teachers`                                         | School Admin                        | Derived directory/form               | 5                                |
+| Teacher details / assignments        | `/admin/teachers/:teacherId`                              | School Admin                        | Derived detail                       | 5                                |
+| Teacher assignment management        | `/admin/assignments` or teacher/class detail tab          | School Admin                        | Derived form/table                   | 5                                |
+| Students / registration              | `/admin/students`                                         | School Admin                        | Figma `33:253`; derived form         | 5                                |
+| Student details / enrollment history | `/admin/students/:studentId`                              | School Admin                        | Figma `34:526`; derived editing      | 5; academic tabs integrated 7–10 |
+| Teacher overview                     | `/teacher/dashboard`                                      | Teacher                             | Derived dashboard                    | 6                                |
+| My Classes                           | `/teacher/classes`                                        | Teacher                             | Derived class list                   | 6                                |
+| Class details / student roster       | `/teacher/classes/:classId`                               | Assigned Teacher                    | Derived table/detail                 | 6                                |
+| Assigned students                    | `/teacher/students`                                       | Assigned Teacher                    | Derived directory                    | 6                                |
+| Individual student details           | `/teacher/students/:studentId`                            | Assigned Teacher                    | Derived from Figma `34:526`          | 6; academic tabs integrated 7–10 |
+| Admin attendance / register          | `/admin/attendance`                                       | School Admin                        | Figma `35:669`                       | 7                                |
+| Teacher attendance / register        | `/teacher/attendance`                                     | Authorized Teacher                  | Derived from `35:669`                | 7                                |
+| Attendance history                   | Within attendance and student detail views                | Scoped staff                        | Derived table/chart                  | 7                                |
+| Examinations                         | `/admin/examinations`                                     | School Admin                        | Derived table                        | 8                                |
+| Create / edit / exam details         | `/admin/examinations/new`, `/admin/examinations/:examId`  | School Admin                        | Derived form/detail                  | 8                                |
+| Admin marks / results                | `/admin/examinations/:examId/results`                     | School Admin                        | Derived grid                         | 8                                |
+| Teacher exams / details              | `/teacher/examinations`, `/teacher/examinations/:examId`  | Assigned Teacher                    | Derived table/detail                 | 8                                |
+| Teacher marks entry                  | `/teacher/marks`                                          | Authorized subject/class assignment | Derived grid/form                    | 8                                |
+| Student subject marks and results    | Student detail tabs in authorized workspace               | Scoped staff                        | Derived detail/table                 | 8                                |
+| Admin report cards / approvals       | `/admin/report-cards`                                     | School Admin                        | Derived list/detail                  | 9                                |
+| Teacher report cards / preview       | `/teacher/report-cards`                                   | Authorized class teacher            | Derived list/detail                  | 9                                |
+| Report details / PDF preview         | Role workspace report detail, or dialog in student detail | Authorized staff                    | Derived detail                       | 9                                |
+| Academic analytics and AI            | `/admin/analytics`                                        | School Admin                        | Derived dashboard/charts             | 10                               |
+| Insights and remarks                 | `/teacher/insights`                                       | Assigned Teacher                    | Derived dashboard/detail             | 10                               |
+| Account / profile / settings         | `/<role-prefix>/settings` or account menu                 | Authenticated role                  | Derived shell; approved actions only | 3–11                             |
+| Forbidden / not found                | `/403`, route fallback                                    | Applicable users                    | Derived shell                        | 3, 11                            |
+| Privacy / terms / contact / help     | Approved routes or external destinations only             | As approved                         | Derived public/app shell             | 11; conditional on content       |
 
 No public Signup, Student Dashboard, Student Login, parent portal, fees, payroll, transport, timetable or billing routes. Login is common to the three active roles; the server determines permitted workspace. Account activation/recovery depends on approved onboarding. Pricing, public resources, global search and help affordances in Figma must not be interpreted as an obligation to invent pages or services. Record unresolved destinations and use approved alternatives; no fake success.
 
@@ -304,34 +304,34 @@ Apply these checks to every affected slice, not just the final phase:
 
 ## 8. Decision register — do not assume final approval
 
-| Decision | Needed by | Current direction |
-| --- | --- | --- |
-| Authentication expiry, cookie/proxy, refresh/revocation, activation and recovery | 3 | JWT/bcrypt; DEPLOYMENT proposed same-origin proxy; confirm lifecycle and delivery |
-| Demo dropdown options, inquiry status, retention, marketing/legal text | 2, 4, 11 | Minimal inquiry flow; content approval pending |
-| School identification, administrator limits, onboarding process | 4 | Controlled provisioning; no public signup |
-| Session/calendar/timezone, enrollment change, class/subject naming | 5 | Preserve history; confirm precise rules |
-| Class teacher/subject teacher visibility, attendance and report permissions | 5–9 | School Admin creates classes/students; assignment-based access, class teacher report preview proposed |
-| Attendance statuses, eligible dates, locking, correction, denominator, thresholds | 7, 10 | Present/Absent and unmarked distinct; exact policy pending |
-| Exam types/states, weights, mark precision, missing/absent, grade bands/pass rules | 8 | Deterministic calculation; policy pending |
-| Official report approval, snapshots, corrections, signatures | 9 | Admin issue and authorized teacher draft proposed |
-| AI provider/model, evidence thresholds, minimum samples, budget/privacy | 10 | Optional free provider or disabled; human review; no real student data |
-| Data retention/archival, backup, deletion and legal policies | Before affected modules/release | Non-destructive default; owner approval required |
-| Actual deployment URLs, availability, free-tier limits and email | 12 (earlier if needed) | Netlify/Render/Atlas M0 chosen; verify current conditions before provisioning |
+| Decision                                                                           | Needed by                       | Current direction                                                                                     |
+| ---------------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Authentication expiry, cookie/proxy, refresh/revocation, activation and recovery   | 3                               | JWT/bcrypt; DEPLOYMENT proposed same-origin proxy; confirm lifecycle and delivery                     |
+| Demo dropdown options, inquiry status, retention, marketing/legal text             | 2, 4, 11                        | Minimal inquiry flow; content approval pending                                                        |
+| School identification, administrator limits, onboarding process                    | 4                               | Controlled provisioning; no public signup                                                             |
+| Session/calendar/timezone, enrollment change, class/subject naming                 | 5                               | Preserve history; confirm precise rules                                                               |
+| Class teacher/subject teacher visibility, attendance and report permissions        | 5–9                             | School Admin creates classes/students; assignment-based access, class teacher report preview proposed |
+| Attendance statuses, eligible dates, locking, correction, denominator, thresholds  | 7, 10                           | Present/Absent and unmarked distinct; exact policy pending                                            |
+| Exam types/states, weights, mark precision, missing/absent, grade bands/pass rules | 8                               | Deterministic calculation; policy pending                                                             |
+| Official report approval, snapshots, corrections, signatures                       | 9                               | Admin issue and authorized teacher draft proposed                                                     |
+| AI provider/model, evidence thresholds, minimum samples, budget/privacy            | 10                              | Optional free provider or disabled; human review; no real student data                                |
+| Data retention/archival, backup, deletion and legal policies                       | Before affected modules/release | Non-destructive default; owner approval required                                                      |
+| Actual deployment URLs, availability, free-tier limits and email                   | 12 (earlier if needed)          | Netlify/Render/Atlas M0 chosen; verify current conditions before provisioning                         |
 
 Do not hold unrelated development when one decision remains open. Label blocked tasks and request a specific decision at the relevant phase. Record approved changes in the authoritative specification(s), not only in chat.
 
 ## 9. Progress and handoff log
 
-| Phase | Confirmed or verified result | Remaining work |
-| --- | --- | --- |
-| 1 | Backend foundation reviewed; configuration validation and HTTP tests run without live credentials; see backend README. | Node 24, real isolated database connection, frontend/proxy, owner Git checks, and combined Phase 1 gate remain pending. |
-| 2 | Demo-request backend implemented and isolated tests run with a test-only injected repository. | Real database/index/concurrency verification, public frontend and combined phase gate remain pending. |
-| 3 | 2026-12-04: B3 backend auth/session/authorization implementation, isolated HTTP/security tests, docs and owner-gated provisioning script completed. | Frontend auth screens, live isolated replica-set indexes/transactions, Node 24, email provider decision/delivery, hosted proxy/cookie verification, and owner Git checks remain pending. |
-| 4 | 2026-12-04: B4 backend implementation completed: protected platform school/admin/demo APIs, opaque activation issuance/reissue, account-session revocation, audit events, isolated B4 tests, full backend regression and lint. | Super Admin frontend, owner-approved email delivery, real isolated replica-set transaction/index/concurrency/rollback tests, Node 24 and owner Git checks. |
-| 5 | 2026-12-04: B5 backend academic setup implemented: School Admin dashboard aggregates, sessions/classes/subjects, teacher provisioning/status, students/enrollment history, teacher assignments, controlled indexes, audit events, isolated route/model/security tests, full backend regression and lint. | School Admin frontend, live isolated replica-set index/transaction/concurrency/rollback tests, email provider delivery, Node 24 and owner Git checks. |
-| 6–7 | B6 Teacher workspace and attendance backend implemented earlier with isolated tests. | Frontend, live database transaction/index/concurrency verification, Node 24 and owner Git checks. |
-| 8 | 2026-12-04: B7 backend examination/mark foundation completed; B10.1 adds approved grades/pass, two-decimal marks, explicit examination absence and reasoned final-result amendment/re-finalization. | Examination/results frontend and live isolated replica-set index/transaction/concurrency/rollback tests. |
-| 9–10 | 2026-12-04: B8/B9 foundation plus B10.1 completed: authorized official issuance, immutable policy-bearing snapshots, supersession, approved observation thresholds, optional Gemini adapter, isolated tests, full regression and lint. | Frontend, live isolated replica-set index/transaction/concurrency/rollback tests, private Gemini configuration/free-tier terms verification and owner-authorized provider smoke test. |
+| Phase | Confirmed or verified result                                                                                                                                                                                                                                                                             | Remaining work                                                                                                                                                                           |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Backend foundation reviewed; configuration validation and HTTP tests run without live credentials; see backend README.                                                                                                                                                                                   | Node 24, real isolated database connection, frontend/proxy, owner Git checks, and combined Phase 1 gate remain pending.                                                                  |
+| 2     | Demo-request backend implemented and isolated tests run with a test-only injected repository.                                                                                                                                                                                                            | Real database/index/concurrency verification, public frontend and combined phase gate remain pending.                                                                                    |
+| 3     | 2026-12-04: B3 backend auth/session/authorization implementation, isolated HTTP/security tests, docs and owner-gated provisioning script completed.                                                                                                                                                      | Frontend auth screens, live isolated replica-set indexes/transactions, Node 24, email provider decision/delivery, hosted proxy/cookie verification, and owner Git checks remain pending. |
+| 4     | 2026-12-04: B4 backend implementation completed: protected platform school/admin/demo APIs, opaque activation issuance/reissue, account-session revocation, audit events, isolated B4 tests, full backend regression and lint.                                                                           | Super Admin frontend, owner-approved email delivery, real isolated replica-set transaction/index/concurrency/rollback tests, Node 24 and owner Git checks.                               |
+| 5     | 2026-12-04: B5 backend academic setup implemented: School Admin dashboard aggregates, sessions/classes/subjects, teacher provisioning/status, students/enrollment history, teacher assignments, controlled indexes, audit events, isolated route/model/security tests, full backend regression and lint. | School Admin frontend, live isolated replica-set index/transaction/concurrency/rollback tests, email provider delivery, Node 24 and owner Git checks.                                    |
+| 6–7   | B6 Teacher workspace and attendance backend implemented earlier with isolated tests.                                                                                                                                                                                                                     | Frontend, live database transaction/index/concurrency verification, Node 24 and owner Git checks.                                                                                        |
+| 8     | 2026-12-04: B7 backend examination/mark foundation completed; B10.1 adds approved grades/pass, two-decimal marks, explicit examination absence and reasoned final-result amendment/re-finalization.                                                                                                      | Examination/results frontend and live isolated replica-set index/transaction/concurrency/rollback tests.                                                                                 |
+| 9–10  | 2026-12-04: B8/B9 foundation plus B10.1 completed: authorized official issuance, immutable policy-bearing snapshots, supersession, approved observation thresholds, optional Gemini adapter, isolated tests, full regression and lint.                                                                   | Frontend, live isolated replica-set index/transaction/concurrency/rollback tests, private Gemini configuration/free-tier terms verification and owner-authorized provider smoke test.    |
 
 After each authorized phase/task, append a brief entry with date, tasks completed, files changed, checks actually run and results, outstanding blockers/decisions, owner actions (including Git checks), and next proposed task. Do not fabricate a test log, commit SHA or deployment URL. The owner controls when to commit, push and start the next phase.
 
@@ -418,9 +418,18 @@ Files: `backend/src/modules/auth/emailDelivery.js`, `emailTemplates.js`, environ
 
 Files: backend auth cookie serializer/tests, frontend centralized API client regression tests, frontend README local verification procedure and this handoff. Suggested owner commit: `fix(auth): expose CSRF cookie to frontend root`.
 
+## 9.9 F4 Teacher portal (2026-12-05)
+
+- [x] Implement teacher overview, assignments/classes/subjects, authorized student directory and details, daily attendance, marks entry, and shared account settings/session actions against the existing API client and backend routes.
+- [x] Add development-only synthetic teacher data for teacher, attendance and examination mock contracts; keep mock mode explicit and do not fall back after real API failures.
+- [x] Verify frontend lint and formatting; the full frontend unit suite passes (37 tests), production build passes with the existing large-chunk warning, and all six Chromium mock smoke tests pass (F2/F3 regression plus F4 Teacher workflows). The Teacher browser smoke was rerun after the final subject-label and attendance-history changes. No dependencies changed; dependency audit was not repeated.
+- [ ] Backend contract limitation: student detail currently returns attendance records to subject-only teachers; UI hides them without a class-teacher assignment. Backend authorization correction needs separate approval because this F4 instruction prohibits backend edits.
+- [ ] Full database-backed authorization, concurrency and deployed integration remain for F6; F5 examination administration/results/report cards/analytics/AI are not started by this phase.
+
+Files: `frontend/src/pages/teacher/TeacherPages.jsx`, `teacher.module.css`, `TeacherPages.test.jsx`, `services/teacherApi.js`, `mocks/teacherMock.js`, route/navigation wiring, `e2e/f4.spec.js`, `playwright.mock.config.js`, frontend README and this plan. `F2.test.jsx` was updated for the now-implemented Teacher dashboard and `apiClient.test.js` received formatting-only changes to satisfy the repository check. No backend, environment, dependencies, live data, email, Figma file, deployment or Git operations were performed. Suggested owner commit: `feat(frontend): complete teacher portal workflows`.
+
 ## 10. First Codex task
 
 Suggested owner prompt (after placing this plan in `ClassWise/docs/` and the updated `AGENTS.md` at the root):
 
 > Read AGENTS.md and all specifications inside docs/. I have already created the ClassWise folder and initialized Git. Review the existing files without using Git. Begin only Phase 1 of docs/IMPLEMENTATION_PLAN.md. Create/update .gitignore first, set up the frontend/backend and sanitized environment examples, configure the local foundation and run relevant non-Git checks. Do not run any Git command or GitHub operation without my explicit permission; I will personally perform staging, commits, pushes, branches and PRs. Do not provision services, expose secrets or deploy without approval. If credentials are needed, tell me which variable to configure privately. Update verified checkboxes, report results and pending items, then stop for my approval before Phase 2.
-

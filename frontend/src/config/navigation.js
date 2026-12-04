@@ -44,7 +44,8 @@ export const navigationByRole = {
       items: [
         { label: 'Overview', to: '/teacher/dashboard' },
         { label: 'My Classes', to: '/teacher/classes' },
-        { label: 'Assigned Students', to: '/teacher/students' },
+        { label: 'My Subjects', to: '/teacher/subjects' },
+        { label: 'Students', to: '/teacher/students' },
       ],
     },
     {
@@ -52,8 +53,6 @@ export const navigationByRole = {
       items: [
         { label: 'Attendance', to: '/teacher/attendance' },
         { label: 'Examinations', to: '/teacher/examinations' },
-        { label: 'Report Cards', to: '/teacher/report-cards' },
-        { label: 'Insights & remarks', to: '/teacher/insights' },
       ],
     },
     { heading: 'PREFERENCES', items: [{ label: 'Settings', to: '/teacher/settings' }] },

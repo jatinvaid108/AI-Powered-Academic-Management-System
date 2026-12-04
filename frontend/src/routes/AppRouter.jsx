@@ -7,10 +7,11 @@ import { LoginPage } from '../pages/auth/LoginPage.jsx';
 import { AccountLinkPage, AccountSettingsPage } from '../pages/auth/AccountPages.jsx';
 import { PlatformRoutes } from '../pages/platform/PlatformPages.jsx';
 import { SchoolRoutes } from '../pages/school/AcademicPages.jsx';
-import { SchoolAdminDashboard, WorkspacePlaceholder } from '../pages/app/DashboardPage.jsx';
+import { SchoolAdminDashboard } from '../pages/app/DashboardPage.jsx';
 import { DemoConfirmationPage } from '../pages/public/DemoConfirmationPage.jsx';
 import { DemoRequestPage } from '../pages/public/DemoRequestPage.jsx';
 import { LandingPage } from '../pages/public/LandingPage.jsx';
+import { TeacherRoutes } from '../pages/teacher/TeacherPages.jsx';
 import styles from './routes.module.css';
 
 function RouteLoading() {
@@ -110,7 +111,7 @@ export function AppRouter() {
         path="/teacher/*"
         element={
           <Workspace roles={['TEACHER']}>
-            <WorkspacePlaceholder />
+            <TeacherRoutes />
           </Workspace>
         }
       />

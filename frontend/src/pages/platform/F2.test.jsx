@@ -40,7 +40,7 @@ describe('F2 authentication and route boundaries', () => {
   it.each([
     ['platform@classwise.invalid', 'Platform overview'],
     ['admin@classwise.invalid', 'School overview'],
-    ['teacher@classwise.invalid', 'This workspace is ready for its next feature slice'],
+    ['teacher@classwise.invalid', 'Teacher overview'],
   ])('restores %s and redirects to its role workspace', async (email, title) => {
     await login(email);
     renderRoute('/login');

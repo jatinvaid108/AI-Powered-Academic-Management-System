@@ -359,6 +359,15 @@ After each authorized phase/task, append a brief entry with date, tasks complete
 - Reviewed endpoint inventory, authentication/tenant guards, key academic validation and TTL declarations. Corrected stale examination contract text and fixed floating-point rejection of valid two-decimal marks in request and model validation. This targeted offline review is not proof of complete API conformance or live security behavior.
 - Node 24 regression: 79 passed, one existing todo; lint passed; production npm audit reported zero vulnerabilities. Initial account, email, persistent fixtures and live integration are owner-deferred. Frontend handoff appears in backend README; live integration and production readiness remain pending.
 
+## 9.4 F1 frontend foundation (2026-12-05)
+
+- [x] Create the standalone React 19/Vite 8 frontend package, sanitized public `.env.example`, Vite `/api` development proxy, ESLint/Prettier, Vitest/React Testing Library and Playwright configuration. The actual resolved versions are in `frontend/package.json` and `frontend/package-lock.json`.
+- [x] Implement the Figma-derived global tokens and CSS Module foundations; reusable controls; public/auth/application layouts; responsive role navigation; route guards; forbidden/not-found screens; and opt-in development-only synthetic mocks. No Student/Parent portal or public signup was added.
+- [x] Implement the approved landing, demo-request/confirmation, login and School Admin overview reference surfaces. The overview calls the implemented `/api/admin/overview` contract; unavailable examinations/AI data is explicitly shown as unavailable rather than fabricated. Other staff routes deliberately remain foundation placeholders until their approved vertical slices.
+- [x] Implement a fetch client with same-origin `/api`, `credentials: include`, double-submit CSRF support, normalized errors, request cancellation, session-expiry routing support and single-flight refresh coordination. Browser storage is not used for tokens. Mock responses are contract-shaped, explicit and rejected by production builds.
+- [x] Verify on Node 24.23.0/npm 11.21.3: frontend lint passed; Vitest passed (4 files, 6 tests); production build passed; Prettier check passed; local Vite returned HTTP 200; Playwright Chromium landing/mobile smoke tests passed; production `npm audit --omit=dev --audit-level=high` reported zero vulnerabilities; and the explicit production mock-mode guard rejected a build as expected.
+- [ ] Real cookie/CSRF proxy behavior, database-backed sessions, account activation/recovery, backend-unavailable UI, visual comparison screenshots and all role/API integrations remain pending their relevant frontend phases and owner-authorized infrastructure.
+
 ## 10. First Codex task
 
 Suggested owner prompt (after placing this plan in `ClassWise/docs/` and the updated `AGENTS.md` at the root):

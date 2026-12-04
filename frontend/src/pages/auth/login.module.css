@@ -1,0 +1,162 @@
+.authGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+.loginPanel {
+  background: var(--color-canvas);
+  display: grid;
+  justify-content: center;
+  padding: 48px 80px;
+  place-content: center;
+}
+.loginPanel > .brand {
+  align-self: start;
+}
+.loginPanel form {
+  display: grid;
+  gap: 20px;
+  margin-top: 92px;
+  width: 420px;
+}
+.loginHeading {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.loginHeading h1 {
+  font-size: 40px;
+  line-height: 50px;
+}
+.loginHeading p,
+.staffNote {
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+.passwordInput {
+  position: relative;
+}
+.passwordInput input {
+  padding-right: 54px;
+}
+.passwordToggle {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+}
+.forgotLink {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+  justify-self: start;
+  margin-top: -4px;
+}
+.loginPanel form > button {
+  height: 52px;
+  width: 100%;
+}
+.staffNote {
+  text-align: center;
+}
+.storyPanel {
+  background: var(--color-powder-blue);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px 80px;
+}
+.storyPanel > div:not(.storyMetrics):not(.miniChart) {
+  display: grid;
+  gap: 20px;
+  max-width: 500px;
+}
+.storyPanel > div > span {
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.storyPanel h2 {
+  font-size: 46px;
+  line-height: 58px;
+}
+.storyPanel p {
+  color: var(--color-muted);
+  font-size: 17px;
+  line-height: 25px;
+}
+.storyMetrics {
+  display: flex;
+  gap: 48px;
+}
+.storyMetrics div {
+  display: grid;
+  gap: 4px;
+}
+.storyMetrics strong {
+  font-family: var(--font-display);
+  font-size: 28px;
+}
+.storyMetrics span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.miniChart {
+  align-items: end;
+  border-top: 1px solid rgba(49, 85, 166, 0.22);
+  display: flex;
+  gap: 12px;
+  height: 104px;
+  padding-top: 16px;
+}
+.miniChart i {
+  background: var(--color-primary);
+  border-radius: 4px 4px 0 0;
+  flex: 1;
+  opacity: 0.82;
+}
+.miniChart i:nth-child(1) {
+  height: 45%;
+}
+.miniChart i:nth-child(2) {
+  height: 66%;
+}
+.miniChart i:nth-child(3) {
+  height: 55%;
+}
+.miniChart i:nth-child(4) {
+  height: 82%;
+}
+.miniChart i:nth-child(5) {
+  height: 70%;
+}
+.miniChart i:nth-child(6) {
+  height: 92%;
+}
+.miniChart i:nth-child(7) {
+  height: 78%;
+}
+.miniChart i:nth-child(8) {
+  height: 90%;
+}
+@media (max-width: 767px) {
+  .authGrid {
+    display: block;
+  }
+  .storyPanel {
+    display: none;
+  }
+  .loginPanel {
+    min-height: 100vh;
+    padding: 32px 24px;
+    place-content: start;
+  }
+  .loginPanel form {
+    margin-top: 98px;
+    max-width: 420px;
+    width: 100%;
+  }
+  .loginHeading h1 {
+    font-size: 40px;
+  }
+}

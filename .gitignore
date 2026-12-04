@@ -19,3 +19,5 @@ Thumbs.db
 /dumps/
 /backend/reports/generated/
 .cache/
+/frontend/test-results/
+/frontend/playwright-report/

@@ -168,7 +168,7 @@ If activation/password reset or persistent refresh-session flow requires stored 
 
 ### 7.1 `academicSessions`
 
-Fields: `_id`, `schoolId` (ID R); `name` and `nameKey` (str R, e.g. `2026–27`); `startDate`, `endDateExclusive` (day R); `status` (`PLANNED`, `ACTIVE`, `CLOSED` R); timestamps. Unique `{schoolId:1,nameKey:1}`. Proposed partial unique `{schoolId:1,status:1}` filtered to `status: ACTIVE` only if owner approves one active session per school. Check nonoverlapping dates where policy requires. Close rather than delete; read historical results after rollover. Session rollover, calendar and promotion policies are open.
+Fields: `_id`, `schoolId` (ID R); `name` and `nameKey` (str R, e.g. `2026–27`); `startDate`, `endDateExclusive` (day R); `status` (`PLANNED`, `ACTIVE`, `CLOSED` R); timestamps. Unique `{schoolId:1,nameKey:1}`. **Confirmed MVP decision:** the partial unique `{schoolId:1,status:1}` index is required for `status: ACTIVE`, so a school has at most one active academic session. Historical closed and upcoming planned sessions may coexist. Check nonoverlapping dates where policy requires. Close rather than delete; read historical results after rollover. Session rollover, calendar and promotion policies are open.
 
 ### 7.2 `classes`
 
@@ -369,6 +369,12 @@ Required test cases before claiming database modules complete:
 | Retention, archive, lawful deletion, backup schedule, hosting network | Operations and production readiness |
 
 Future student portal: add an explicit authenticated student identity/membership mapping to the existing `students._id` after role/access model approval. Do not copy marks/attendance or add student credentials now. Preserve student IDs and school ownership to enable this later. Parent accounts, payments, messaging, timetable and predictive ML remain deferred; no speculative collections.
+
+## 17.1 B10.1 policy and immutable-report additions
+
+`marks` now carries `absence:Boolean` (default false). When true, validation requires stored score `0`; it is a submitted academic result, not a missing mark. Marks are limited to two decimal places by the API/model validation. `reportCards` adds immutable `policyVersion`; its immutable `snapshot` contains the full applied policy provenance and calculated grade/pass values. The existing tenant/exam/student/version unique key and partial current-`ISSUED` key support append-only supersession: the previous document changes only lifecycle/link fields to `SUPERSEDED`, while its snapshot is never changed.
+
+`academicInsights` keeps existing de-identified numeric indicators and version/fingerprint provenance. The active policy can be loaded from server configuration, but no policy, raw provider response, API key, student name, admission identifier or tenant identifier is stored in a provider payload. Calendar configuration remains absent: only submitted/locked attendance registers whose expected enrollment includes the student may support recorded-eligible-day absence evidence; unknown/unmarked days break a sequence.
 
 ## 18. Instructions to Codex
 

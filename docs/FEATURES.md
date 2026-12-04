@@ -157,6 +157,8 @@ Manage the minimum reference data needed for academic records: academic session/
 
 **Proposed default:** prevent removal of academic records referenced by existing attendance/results; prefer archive/deactivate where appropriate. Class and subject naming, uniqueness, promotion policy and session rollover rules are open. No automated timetable, syllabus, homework or course management.
 
+**Confirmed MVP decision:** each school can have one active academic session at a time. Planned future and closed historical sessions may coexist; the active-session transition is enforced by the tenant-scoped database index.
+
 ### F07 — Staff-side student records (minimal MVP)
 
 School Admin can register students, list/search/filter by class, admission identifier and status, edit basic profile information, assign enrollment and deactivate records while retaining history. Start with name, admission identifier, class/section, roll number if needed, enrollment status/date and academic session. Do not add sensitive demographic, medical, financial or family information without an approved need.
@@ -366,6 +368,12 @@ For every phase, verify the backend permission model and end-to-end behavior bef
 - [ ] The interface follows existing Classwise Figma guidelines and works with clear loading/error/empty states and accessible controls.
 - [ ] Development/test/demo data is fully synthetic; no secrets or real student data enter public previews or external AI services.
 - [ ] No unapproved paid dependency or student-facing module is introduced.
+
+## 17.1 B10.1 approved demonstration academic policy
+
+The approved versioned MVP policy uses one active session per school, Asia/Kolkata as the default school timezone, PRESENT/ABSENT attendance with unmarked data distinct, School-Admin-only reasoned/audited submitted-attendance corrections, two-decimal marks/display percentages, point-weighted overall percentage, a 33% pass requirement in every required subject, missing marks as incomplete, and explicit examination absence as a distinguishable zero. Custom weighting, exemptions and other exceptional treatments remain blocked. Grade bands are A+ (90+), A (80–<90), B+ (70–<80), B (60–<70), C (50–<60), D (33–<50), and F (<33). Policy provenance is retained in issued report snapshots.
+
+Class teachers may create drafts; a School Admin alone issues official reports from finalized complete results. Duplicate issue is rejected. A reasoned amendment must be re-finalized before an official report can be superseded; the older snapshot is retained, linked and downloadable. AI observations are advisory and reviewable. Approved thresholds are attendance below 75%, a decline of at least 10 percentage points between comparable complete results and three consecutive recorded eligible absences. Missing attendance, holidays and unknown calendar dates are not absences; insufficient evidence is explicit. Gemini is limited to synthetic, server-allowlisted numeric indicators.
 
 ## 18. Explicitly deferred and out of scope
 

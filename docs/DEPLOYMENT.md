@@ -388,6 +388,12 @@ Instructions:
 7. Update documentation and verified progress in `docs/IMPLEMENTATION_PLAN.md` when an approved setting or task changes. Work only on the authorized phase and stop for owner approval before the next. Final hosted deployment is Phase 12; earlier provisioning requires separate explicit approval. If deployment is not authorized or a service/credential is unavailable, report the blocker and deliver locally verified work without marking deployment complete.
 8. This revision synchronizes deployment documentation with the existing project decisions; it creates no application source, live configuration or cloud resources.
 
+## 17.1 B10.1 private Gemini configuration
+
+Do not configure Gemini until owner-authorized B10.2. In Render's server-only environment settings set `AI_PROVIDER=gemini`, `AI_MODEL=gemini-3.8-flash`, and a private `AI_API_KEY`; retain bounded `AI_TIMEOUT_MS`, `AI_MAX_OUTPUT_CHARS`, `AI_MAX_OUTPUT_TOKENS`, and `AI_GENERATION_LIMIT_PER_MINUTE`. Never set an AI key in Netlify or any `VITE_*` value. `ACADEMIC_POLICY_JSON` and `AI_INSIGHT_POLICY_JSON` are optional validated server-only overrides; their approved B10.1 defaults apply when omitted. Before enabling: review current Gemini free-tier and data-use terms, use synthetic allowlisted indicators only, set a low request limit, and verify provider errors fail without disrupting core academic routes.
+
+The current disabled email delivery remains the safe account activation/recovery default. For the college demonstration, use an owner-approved transactional-email provider configured only on the server, delivering an HTTPS single-use opaque token link; do not return, log, store in audit text, or manually paste raw activation/recovery tokens through ordinary APIs. Verify real delivery, expiry, revocation, resend and disabled-account handling only in the owner-authorized isolated test environment.
+
 ## 18. Official references
 
 Provider references and limits are retained from the original specification (which records a check on 2026-12-04). This synchronization does not independently reverify pricing, limits or provider behavior. Check current official documentation, account-specific plan and region before creating resources.

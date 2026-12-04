@@ -53,12 +53,12 @@ At each phase handoff, report files changed, actual non-Git checks, outstanding 
 | --- | --- | --- | --- |
 | 1 | Project setup and backend foundation | Existing folder | Partial — folder/Git init confirmed only |
 | 2 | Public website and demo requests | 1 | Not started |
-| 3 | Authentication and security | 1 | Not started |
+| 3 | Authentication and security | 1 | Backend B3 implemented and isolated tests verified; frontend/live DB pending |
 | 4 | Super Admin | 2 demo inbox, 3 | Not started |
-| 5 | School Admin academic setup | 4 | Not started |
-| 6 | Teacher workspace | 5 | Not started |
-| 7 | Attendance | 5, 6 | Not started |
-| 8 | Examinations, marks and results | 5, 6 | Not started |
+| 5 | School Admin academic setup | 4 | Backend implemented; frontend and live verification pending |
+| 6 | Teacher workspace | 5 | Backend implemented; frontend and live verification pending |
+| 7 | Attendance | 5, 6 | Backend implemented; frontend and live verification pending |
+| 8 | Examinations, marks and results | 5, 6 | Backend B7 implemented and isolated tests verified; frontend/live DB pending |
 | 9 | Report cards | 8, 7 for attendance summary | Not started |
 | 10 | Analytics and AI | 7, 8, 9 for reviewed report remarks | Not started |
 | 11 | Responsive UI and accessibility polish | 2–10 | Not started |
@@ -74,11 +74,11 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 
 - [x] Existing `ClassWise/` directory created by owner (owner-confirmed).
 - [x] Git repository initialized by owner (owner-confirmed; no agent verification using Git).
-- [ ] Inspect ordinary workspace files; verify root `AGENTS.md` and all seven docs under `docs/`. Preserve existing code/configuration and report missing files.
-- [ ] Create/update root `.gitignore` **before** dependency installation or real env files. Include nested env variants except `.env.example`, dependencies, build/coverage, logs, keys, database dumps and generated report outputs. Preserve legitimate assets and lockfiles.
+- [x] Inspect ordinary workspace files; verify root `AGENTS.md` and all seven docs under `docs/`. Preserve existing code/configuration and report missing files.
+- [x] Create/update root `.gitignore` **before** dependency installation or real env files. Include nested env variants except `.env.example`, dependencies, build/coverage, logs, keys, database dumps and generated report outputs. Preserve legitimate assets and lockfiles. Owner Git verification remains pending.
 - [ ] Establish `frontend/` and `backend/` (or reconcile existing layout); choose consistent npm package setup, compatible Node runtime and lockfiles based on TECH_STACK. No unnecessary dependencies. Review scripts for indirect Git actions.
 - [ ] Set up React + Vite, React Router, shared CSS variables, typography, baseline layouts and API client; install only libraries required for current tasks.
-- [ ] Set up Express modular structure, configuration, validation, safe error handling, security headers, logging redaction, bounded request sizes and baseline rate limiting; no credentials in output.
+- [x] Set up Express modular structure, configuration, validation, safe error handling, security headers, logging redaction, bounded request sizes and baseline rate limiting; no credentials in output. Proxy-specific rate limiting remains unverified.
 - [ ] Create sanitized `frontend/.env.example` and `backend/.env.example`. If creating local `.env` placeholders, do not overwrite existing files. Owner privately supplies `MONGODB_URI`, signing keys and other required secrets. Validate required config at startup; conditional AI configuration must not block core functionality.
 - [ ] Prepare Mongoose connection and controlled pooling. Owner provisions/authorizes Atlas M0, app-scoped user, network restrictions and isolated development/test databases; use TLS and verify database identity. No broad network allowlist or live seed without approval.
 - [ ] Establish `/api/health` (proposed documented readiness contract; no sensitive diagnostics), local API prefix and Vite proxy; test connection/failure behavior. Use `APP_ORIGIN` and `VITE_API_BASE_URL` per DEPLOYMENT; avoid conflicting aliases.
@@ -91,6 +91,8 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 
 **Dependencies:** Phase 1; public route contract and approved marketing content.
 
+Backend-only update: public submission implementation and isolated automated tests are in place. Real MongoDB persistence, unique-index creation and concurrency are pending an authorized isolated database. Frontend, approved dropdown values and retention policy remain pending. The public endpoint uses a required UUID v4 idempotency key and refuses writes until the documented unique index exists.
+
 - [ ] Implement public layout, landing desktop and responsive mobile adaptation from Figma `9:2`; preserve public visual hierarchy, CTA patterns and approved content. Resolve unsupported claims, trust strip, FAQ, pricing and contact destinations; no fabricated endorsements or dead links presented as working.
 - [ ] Implement Request Demo `15:2` and Confirmation `15:56`; required fields: full name, work email, institution, role; optional school size and priorities. Dropdown options and retention policy need approval.
 - [ ] Add `demoRequests` model, bounded validation, abuse/rate limiting and public submit operation (proposed `POST /api/demo-requests`). Store valid requests only, avoid student data; prevent accidental duplicate submission and retain form values on error.
@@ -102,28 +104,32 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 
 ### Phase 3 — Authentication and security (F02, F15)
 
+B3 backend implementation: school/user/token/audit foundations now include sessions; login, logout, current user, refresh rotation/reuse detection, CSRF/origin checks, activation, recovery/reset, password change, reusable role/tenant helpers and an owner-gated Super Admin CLI are implemented with isolated tests. The approved lifecycle is 15-minute JWT access cookies, seven-day opaque refresh sessions, strict same-origin request checks and mock-only email. Live index/transaction, hosted-proxy, Node 24 and frontend work remain pending.
+
 **Dependencies:** Phase 1; confirm JWT lifetime, cookie/session strategy, revocation, activation/recovery mechanism and optional email before affected implementation.
 
-- [ ] Build `schools`, `users`, applicable `auditEvents` foundation and conditional `authTokens` only as needed; unique normalized account identifiers, allowed role enum, bcrypt hashing, valid school association. No student credentials.
-- [ ] Define server auth middleware, role guards, verified tenant identity, disabled-account/suspended-school checks, input validation and safe denial by default. Prevent client role/school spoofing; establish CSRF/origin protections for selected cookie flow.
-- [ ] Implement login, logout, current-session/current-user operations (proposed `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`); rotate/revoke/expire sessions according to approved lifecycle. Generic login failures, rate limit, no plaintext credentials.
-- [ ] Provide controlled initial Super Admin provisioning using environment-guarded owner-approved workflow; no fixed production passwords. Do not execute against a real database without approval.
+- [x] Build `schools`, `users`, applicable `auditEvents` foundation and conditional `authTokens` only as needed; unique normalized account identifiers, allowed role enum, bcrypt hashing, valid school association. No student credentials. Live indexes remain pending.
+- [x] Define server auth middleware, role guards, verified tenant identity, disabled-account/suspended-school checks, input validation and safe denial by default. Prevent client role/school spoofing; establish CSRF/origin protections for selected cookie flow. Assignment authorization remains for its later module.
+- [x] Implement login, logout, current-session/current-user operations (proposed `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`); rotate/revoke/expire sessions according to approved lifecycle. Generic login failures, rate limit, no plaintext credentials. Live transaction/index validation remains pending.
+- [x] Provide controlled initial Super Admin provisioning using environment-guarded owner-approved workflow; no fixed production passwords. Do not execute against a real database without approval.
 - [ ] Implement common `/login` using actual desktop `26:32` and mobile `26:93` designs, password visibility toggle, accessible form, loading/error states, role-specific redirect and protected route shell.
-- [ ] Implement derived activation/set-password, forgot/reset password pages and matching backend actions when workflow approved; use short-lived single-use tokens, hashed token storage where applicable, neutral account-existence response. Verify delivery via approved channel; never pretend email works.
-- [ ] Test login/logout/expired or invalid session, unauthorized roles, school suspension/account deactivation including old sessions, token misuse, brute-force controls, cookie/CSRF/origin behavior and cross-tenant rejection. Use controlled fixtures; no student role route.
+- [ ] Implement derived activation/set-password, forgot/reset password pages and matching backend actions when workflow approved; backend is complete, but frontend and real delivery remain pending.
+- [x] Test login/logout/expired or invalid session, unauthorized roles, school suspension/account deactivation including old sessions, token misuse, brute-force controls, cookie/CSRF/origin behavior and cross-tenant rejection. Use controlled fixtures; no student role route. Real MongoDB transaction/index and hosted cookie/proxy checks remain pending.
 
 **Gate:** All three roles can authenticate through approved setup and reach their allowed workspace shell; unauthorized access denied server-side. Pending recovery/activation decisions explicitly block those tasks, not unrelated implementation.
 
 ### Phase 4 — Super Admin (F03 and demo request handling)
 
+B4 backend implementation is complete with isolated HTTP/model tests: Super Admin overview/school management, School Admin provisioning/listing/status/revocation/activation reissue, and demo inbox list/detail/status APIs are implemented. Every protected mutation enforces same-origin CSRF checks; onboarding and account/demo state changes append audit events in their transactions. Raw activation tokens are sent only to the server-side delivery adapter and never returned. Real isolated MongoDB replica-set index, transaction, rollback and concurrency verification plus all Super Admin frontend work remain pending; the Phase 4 UI gate is not complete.
+
 **Dependencies:** Phase 3; Phase 2 for inquiry list. Confirm institution identifiers, onboarding fields, activation delivery and account status rules.
 
-- [ ] Implement platform overview aggregates and school list/search/filter/detail operations, scoped to Super Admin (proposed `/api/platform/schools`, `/api/platform/overview`). Avoid individual student data and revenue/billing metrics.
-- [ ] Implement register school, update permitted institution fields and provision School Admin account linked to school. Use uniqueness validation, atomicity for multi-record provisioning, audit actor/time and safe retries.
-- [ ] Implement school activation/suspension with confirmation, audit and immediate access denial even for existing sessions. Preserve all academic history; no destructive tenant deletion.
-- [ ] Implement minimal demo inquiry list/details/status workflow from stored requests if approved (new/contacted/closed proposed); no automatic email/calendar booking or self-service signup.
+- [x] Implement platform overview aggregates and school list/search/filter/detail operations, scoped to Super Admin (proposed `/api/platform/schools`, `/api/platform/overview`). Avoid individual student data and revenue/billing metrics.
+- [x] Implement register school, update permitted institution fields and provision School Admin account linked to school. Unique email/token/session indexes are required before provisioning; school/user/token/audit writes share one transaction. Raw activation tokens never cross the API boundary. Live replica-set rollback/race checks remain pending.
+- [x] Implement school activation/suspension with confirmation, audit and immediate access denial even for existing sessions. Preserve all academic history; no destructive tenant deletion. School Admin disable revokes sessions/tokens and increments authorization version; status restoration does not restore sessions.
+- [x] Implement minimal demo inquiry list/details/status workflow from stored requests (new/contacted/closed); no automatic email/calendar booking or self-service signup. Status changes set/clear handling metadata and append an audit event.
 - [ ] Build derived Super Admin dashboard, schools list, registration form, school details, administrator management and inquiry pages using existing app shell. Account/settings controls limited to approved functionality.
-- [ ] Test school A/B creation and isolation, duplicate identifiers, failed provisioning rollback, status transitions, unauthorized callers and dashboard counts. Verify public users cannot read inquiries.
+- [x] Add isolated B4 HTTP/model tests for authorization, Origin/CSRF protection, strict validation, duplicate accounts, activation-token non-disclosure/reissue denial, account transitions, demo filters/details/status failures and public inquiry denial. Full backend regression and lint pass. Live database index, rollback, concurrent provisioning and two-school persistence tests remain pending an owner-authorized isolated replica-set database.
 
 **Gate:** Super Admin can onboard a fictional school and grant its principal controlled login access; suspended school cannot access protected APIs. No billing or unrestricted academic browsing.
 
@@ -131,9 +137,9 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 
 **Dependencies:** Phase 4; confirm session, enrollment, class/section naming, role and assignment policies.
 
-- [ ] Implement `academicSessions`, `classes`, `subjects`, `teacherAssignments`, `students`, `enrollments` per DATABASE_DESIGN. Use tenant-scoped queries, indexes, date/session validation and integrity checks. Preserve history; archive referenced records instead of deleting them.
-- [ ] Create school admin operations for academic sessions, classes/sections, subjects, teacher accounts and assignments, basic student profiles and enrollments. Proposed API groups `/api/admin/sessions`, `/classes`, `/subjects`, `/teachers`, `/students`, `/assignments` under `/api/admin`.
-- [ ] Implement teacher onboarding/deactivation, assignment creation/edit, class-teacher vs subject permissions, enrollment creation and approved transfer/correction behavior. No teacher creation of classes or enrollment unless owner explicitly changes policy.
+- [x] 2026-12-04: Implemented backend `academicSessions`, `classes`, `subjects`, `teacherAssignments`, `students` and `enrollments`, including tenant-scoped queries, controlled index definitions, date/session/reference validation, archival/status lifecycle and historical enrollment transfer. Live index and transaction behavior remain pending approved infrastructure.
+- [x] 2026-12-04: Implemented School Admin backend routes under `/api/admin` for dashboard, academic structure, teacher accounts/activation, assignments, student records and enrollment history. The contract is recorded in `API_CONTRACT.md`.
+- [x] 2026-12-04: Implemented teacher invitation/reissue/disable, session invalidation, class/subject assignment responsibilities and reusable effective-date assignment authorization helpers. No teacher class/student-management permission was added.
 - [ ] Build actual School Admin Overview (`30:163`), Students Management (`33:253`) and Student Details (`34:526`) frames. Derive class/section, session, subject, teacher, assignment and create/edit/detail forms from established patterns. Wire real data, search, filters, paging and actionable navigation; dashboard metrics from authorized data or truthful empty states.
 - [ ] Test duplicate email/admission/class/enrollment rules, cross-school ID spoofing and references, concurrent uniqueness, enrollment history/transfer rollback, archived/inactive records, assignments and session switches. Staff-managed student records only; no student accounts.
 
@@ -143,7 +149,7 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 
 **Dependencies:** Phase 5; confirm class/subject access matrix and report authorization before exposing complete academic records.
 
-- [ ] Implement authorized teacher overview, assignment list, class roster and student detail read operations (proposed `/api/teacher/classes`, `/api/teacher/classes/:classId/students`, `/api/teacher/students/:studentId`); scope by school, session, assignment and relevant dates. Enforce access on direct IDs, search, aggregation and nested data.
+- [x] 2026-12-04: Implemented backend teacher overview, assignment-derived class list, class roster, scoped student directory and student-detail reads under `/api/teacher`. Queries derive school/teacher identity from the authenticated session and enforce effective-date assignment scope on direct IDs, search and nested roster access. Attendance fields are backed by attendance records only; marks/results/reports are intentionally absent.
 - [ ] Build derived Teacher Dashboard, My Classes, class details/roster, assigned-student directory and individual student details. Reuse admin shell/table/detail patterns with role-appropriate navigation.
 - [ ] Show enrollment and available permitted academic summaries; later phases integrate real attendance, marks, reports and AI. Do not fabricate grades or enabled buttons for missing workflows. Link student details and class roster to the same eventual academic data sources.
 - [ ] Test class teacher vs subject teacher, unassigned class, another school, revoked assignment and inactive account; check roster consistency and role redirects. No separate teacher-owned student copies.
@@ -154,8 +160,8 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 
 **Dependencies:** Phases 5–6; confirm school date/timezone, eligibility, statuses, submit/lock/correction policy and denominator. Present/Absent with unmarked distinct is the baseline; additional states need approval.
 
-- [ ] Implement `attendanceRegisters` and `attendanceRecords`, tenant/session/class/date uniqueness, eligible historical roster and authorized attendance-responsible assignments. Proposed operations: load register, save draft, submit, correct, list/history and aggregate under `/api/attendance`.
-- [ ] Implement validated bulk/individual marking, counts, missing-vs-absent distinction, duplicate prevention, transactional submission and audited corrections according to policy. Calculate attendance deterministically from valid denominator; handle no data separately from zero.
+- [x] 2026-12-04: Implemented backend `attendanceRegisters` and `attendanceRecords`, controlled indexes, date-valid historical enrollment rosters, class-teacher attendance authorization, draft/bulk save, complete submit, School Admin correction, register history and deterministic summaries under `/api/attendance`.
+- [x] 2026-12-04: Present/Absent are the only implemented statuses; missing records remain unmarked. Drafts permit partial entry; submission requires every eligible enrollment. Submitted/locked registers reject ordinary edits. As a reversible recommended default pending policy approval, only a School Admin may correct a submitted/locked record, with a bounded reason and old/new audit evidence. Future dates and non-active/out-of-bound session dates are rejected.
 - [ ] Implement School Admin Attendance Management (`35:669`), derived teacher marking/history screens and student attendance detail. Integrate dashboard trends/KPIs using actual aggregates.
 - [ ] Test duplicate register/record races, missing input, invalid dates, inactive/noneligible enrollment, correction permissions, submitted/locked states, concurrent changes and cross-school or unassigned teacher access.
 
@@ -165,11 +171,11 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 
 **Dependencies:** Phases 5–6; approve exam states, maximum marks, precision, grading/pass rules, weighting, missing/absence handling and locking before official results.
 
-- [ ] Implement `examinations` with scoped subjects/classes and valid configuration; implement `marks` with unique exam/enrollment/subject identity, required references and bounded valid score. Proposed API groups `/api/examinations`, `/api/marks`, `/api/results`.
-- [ ] Implement School Admin exam creation/edit/state transitions; teacher subject-wise class grid and individual marks entry share one backend service and stored record. Prevent stale writes and editing finalized exam outside approved reopening/correction workflow.
-- [ ] Calculate totals, percentages, grades and result completeness deterministically; mark zero valid, missing distinct, absent according to approved policy. No arbitrary grade thresholds or AI-calculated official results. Audit finalization/reopening.
+- [x] Implement backend `examinations` with scoped subjects/classes and valid configuration; implement `marks` with unique exam/student/subject identity, required references and bounded finite score. `/api/examinations` includes setup, roster, marks and results reads; indexes/transactions require live verification.
+- [x] Implement backend School Admin exam creation/edit/state transitions; teacher subject-wise class grid and individual marks entry use the same stored mark and service. Optimistic versions, audit events and finalized-write protection are in place; `REVIEW → OPEN` correction requires an administrator reason.
+- [x] Calculate deterministic backend totals, percentage and completeness; zero is valid and missing stays distinct. Grade/pass outputs deliberately remain `null`: thresholds, absence/exemption, weighting, decimal/display rounding and publication are unresolved and cannot be hard-coded. Finalization/reopen is audited.
 - [ ] Derive exam list/details/create/edit, marks entry, results summary and student marks tabs. Role-scoped filters and clear max marks, validation, save states and incomplete/finalized indicators.
-- [ ] Test invalid/negative/excess marks, zero/missing, duplicate concurrent writes, wrong subject/class/school, exam state races, expected calculations against approved fixtures and student detail/grid consistency.
+- [x] Add isolated route/model tests for invalid/non-finite marks, zero/missing distinction, tenant/role/CSRF boundaries, optimistic conflict mapping, incomplete finalization and index declarations. Real database duplicate/concurrent/race/rollback verification remains pending an authorized replica-set-compatible test database.
 
 **Gate:** Authorized teacher can enter subject marks for an assigned student; admin can review and finalize according to approved rules. Official results reconcile; incomplete data cannot silently become official.
 
@@ -177,8 +183,8 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 
 **Dependencies:** Phase 8 results, Phase 7 attendance where included; confirm approval, versioning, corrections, signatures and distribution.
 
-- [ ] Implement `reportCards` with scoped immutable issued snapshots, version uniqueness, source result references and approved remark provenance. Draft preview distinct from official issue. Proposed `/api/report-cards` operations: list/detail, preview PDF, issue, download authorized version, approved correction/reissue.
-- [ ] Use PDFKit backend generation from validated records; stream authorized PDF on demand, no paid PDF service or permanent storage on Render disk. Keep official snapshot reproducible. Preserve previous issued versions and audit issuance.
+- [x] B8 backend: implement `reportCards` model with scoped immutable issued snapshots, version uniqueness and source academic identifiers. Non-persisted drafts are distinct from official reports; list/detail/PDF retrieval is connected. Official issue/correction/reissue remains policy-blocked, because publication, supersession and grading/passing rules are not approved.
+- [x] B8 backend: use PDFKit from validated draft data or issued snapshots; stream authorized PDFs on demand with private/no-store headers and no permanent disk storage. Future approved issue/reissue must preserve earlier versions transactionally.
 - [ ] Build admin report card list/detail/preview/approval and teacher authorized draft generation/download from assigned student detail. Proposed class teacher can preview complete reports; School Admin approves official issuance; subject-only teacher cannot bypass restrictions.
 - [ ] Support manual teacher-reviewed remarks before AI; AI not a dependency for report generation. Include only approved data fields. No student download portal.
 - [ ] Test totals/grades and attendance match source, PDF opens and contains expected content, unauthorized file requests denied, incomplete/stale records rejected, immutable snapshots and correction versioning. Check concurrent issue and failed render handling.
@@ -189,12 +195,12 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 
 **Dependencies:** Phases 7–8; Phase 9 for report remark integration. Approve thresholds, comparison periods, minimum evidence and free provider/privacy configuration before affected work.
 
-- [ ] Implement school/assignment-scoped analytics aggregates, attendance trend, result distribution and performance change from actual records. Use bounded queries and clear reporting period, completeness and no-data states. Integrate Recharts as proposed.
-- [ ] Implement deterministic risk indicators (low attendance, consecutive absences, declining marks only when approved rules and adequate evidence exist). No unsupported prediction or automatic academic judgment.
-- [ ] Implement `academicInsights` with evidence/provenance, draft/review/edit/discard state and stale-data handling; adapter for disabled/mock/approved external LLM. Keys backend only, fictional/de-identified minimized evidence, validated output, bounded token/time budgets and rate limits.
-- [ ] Implement proposed `/api/analytics` and `/api/insights` operations, review permissions and approved remark integration with report cards. No external call inside database transactions. AI errors/quota/disabled state must not block attendance/results/PDF.
+- [x] B8 backend: implement school/assignment-scoped analytics endpoints with attendance trends/summaries, subject averages, examination comparisons and student performance changes from actual records. Results are chart-ready; provisional/finalized, incomplete/no-data and zero denominators are explicit. No frontend/Recharts work is included.
+- [x] B9 backend: implement deterministic attendance rate/consecutive-recorded-absence and examination-change indicators from existing scoped records. Rules are server-injected and inactive without an approved policy; incomplete/missing data is not treated as poor performance.
+- [x] B9 backend: implement `academicInsights` model/index plan, provenance/evidence fingerprints, draft/approve/discard/stale states, auditable review, duplicate prevention, and disabled/mock provider adapter. Provider payloads are de-identified allowlisted indicators; no external SDK or call is present.
+- [x] B9 backend: implement protected `/api/insights` generation/list/detail/manual-remark/review operations with assignment boundaries, CSRF/origin checks, rate limits, safe provider failures and draft-only approved-remark linkage to report cards. B8 official issuance remains policy-blocked.
 - [ ] Derive Admin Analytics & AI and Teacher Insights & Remarks screens; display evidence and human review status. Update real dashboard insights, not fabricated statistics.
-- [ ] Test deterministic indicators, insufficient data, tenant and teacher boundaries, malformed AI response, injection-like content treated as data, provider timeout/quota/failure, review authorization, stale remarks and disabled AI fallback. No real student records sent to external service.
+- [x] B9 backend: isolated tests cover indicators/missing data, unconfigured thresholds, disabled/mock modes, output screening, provider payload minimization, route role/tenant/CSRF scope, review wiring and index declarations. Real MongoDB transactions, indexes, source-freshness writes and any external provider/quota behavior remain pending.
 
 **Gate:** Analytics are accurate and scoped; optional AI can produce reviewable suggestions using approved data; core features work without AI. Human staff retain control.
 
@@ -318,10 +324,40 @@ Do not hold unrelated development when one decision remains open. Label blocked 
 
 | Phase | Confirmed or verified result | Remaining work |
 | --- | --- | --- |
-| 1 | Owner confirms `ClassWise/` exists and `git init` already completed | All remaining setup tasks and actual verification |
-| 2–12 | No implementation evidence yet | All tasks pending |
+| 1 | Backend foundation reviewed; configuration validation and HTTP tests run without live credentials; see backend README. | Node 24, real isolated database connection, frontend/proxy, owner Git checks, and combined Phase 1 gate remain pending. |
+| 2 | Demo-request backend implemented and isolated tests run with a test-only injected repository. | Real database/index/concurrency verification, public frontend and combined phase gate remain pending. |
+| 3 | 2026-12-04: B3 backend auth/session/authorization implementation, isolated HTTP/security tests, docs and owner-gated provisioning script completed. | Frontend auth screens, live isolated replica-set indexes/transactions, Node 24, email provider decision/delivery, hosted proxy/cookie verification, and owner Git checks remain pending. |
+| 4 | 2026-12-04: B4 backend implementation completed: protected platform school/admin/demo APIs, opaque activation issuance/reissue, account-session revocation, audit events, isolated B4 tests, full backend regression and lint. | Super Admin frontend, owner-approved email delivery, real isolated replica-set transaction/index/concurrency/rollback tests, Node 24 and owner Git checks. |
+| 5 | 2026-12-04: B5 backend academic setup implemented: School Admin dashboard aggregates, sessions/classes/subjects, teacher provisioning/status, students/enrollment history, teacher assignments, controlled indexes, audit events, isolated route/model/security tests, full backend regression and lint. | School Admin frontend, live isolated replica-set index/transaction/concurrency/rollback tests, email provider delivery, Node 24 and owner Git checks. |
+| 6–7 | B6 Teacher workspace and attendance backend implemented earlier with isolated tests. | Frontend, live database transaction/index/concurrency verification, Node 24 and owner Git checks. |
+| 8 | 2026-12-04: B7 backend examination/mark foundation completed; B10.1 adds approved grades/pass, two-decimal marks, explicit examination absence and reasoned final-result amendment/re-finalization. | Examination/results frontend and live isolated replica-set index/transaction/concurrency/rollback tests. |
+| 9–10 | 2026-12-04: B8/B9 foundation plus B10.1 completed: authorized official issuance, immutable policy-bearing snapshots, supersession, approved observation thresholds, optional Gemini adapter, isolated tests, full regression and lint. | Frontend, live isolated replica-set index/transaction/concurrency/rollback tests, private Gemini configuration/free-tier terms verification and owner-authorized provider smoke test. |
 
 After each authorized phase/task, append a brief entry with date, tasks completed, files changed, checks actually run and results, outstanding blockers/decisions, owner actions (including Git checks), and next proposed task. Do not fabricate a test log, commit SHA or deployment URL. The owner controls when to commit, push and start the next phase.
+
+## 9.1 B10.1 handoff (2026-12-04)
+
+- [x] Implement approved versioned academic policy: grade/pass calculation, unrounded decisions with two-decimal display, explicit examination absence, strict mark precision, and provenance in reports.
+- [x] Replace policy-blocked official issuance with School-Admin approval, immutable snapshots, duplicate prevention, audited supersession, and snapshot-based PDFs.
+- [x] Implement Gemini REST adapter using native `fetch`; disabled/mock modes, privacy allowlist, structured JSON validation, bounded timeout/output/tokens, route limits and safe retry/errors are retained.
+- [x] Add B10.1 isolated tests; `npm run lint` and `npm test` passed (79 tests, 1 pre-existing todo). `npm audit --omit=dev --audit-level=high` reported 0 vulnerabilities.
+- [ ] B10.2 owner-authorized live work: rotate the exposed credential; confirm the exact Classwise development database and current index/duplicate state; apply/index-check reviewed indexes; confirm account-specific Gemini free-tier/terms before any minimal synthetic provider request; then run non-destructive transaction/concurrency/PDF/AI checks with explicitly approved unique fixtures. No frontend or production deployment is part of B10.2.
+
+## 9.2 B10.2 handoff (2026-12-04)
+
+- [x] Verify Node.js 24.23.0 and npm 11.21.3 against the package engine (`>=24 <25`); `npm ci --dry-run --ignore-scripts` and the installed production dependency tree are consistent with the lockfile.
+- [x] Validate the private environment without outputting values; all non-default required variables are present, Gemini is configured with `gemini-3.8-flash`, and `.env.example` documents all schema keys.
+- [x] Review the offline plan: 46 indexes across 18 expected collections (22 unique, seven partial and two TTL), including tenant-scoped compound indexes. The guarded script is ready for owner-run application only after credential rotation and exact target confirmation.
+- [x] Verify Google's current model and Interactions REST/structured-output documentation; add the required `Api-Revision: 2026-05-20` header and extend the isolated adapter contract test.
+- [x] Run the full Node 24 regression suite (78 passed, one existing todo), lint, and `npm audit --omit=dev --audit-level=high` (zero production vulnerabilities).
+- [x] Prepare the existing-development-database verification sequence and document the TTL retention consequence: applying the full plan can automatically delete expired authentication tokens and sessions, so that effect requires explicit owner review before application.
+- [ ] Do not apply indexes or connect to the current database while the configured credential remains exposed. Do not create an account, persistent fixtures, external email service, or external Gemini request without the listed owner confirmations.
+
+## 9.3 B10.2 continuation and B10.3 review
+
+- Owner confirmed Gemini free-tier eligibility and applicable terms, and approved the two authentication TTL definitions. Synthetic Gemini attempts returned `AI_TIMEOUT` at 2.5 and 10 seconds; actual output and model access remain unverified. MongoDB credential exposure remains unresolved; no database connection or index application was performed.
+- Reviewed endpoint inventory, authentication/tenant guards, key academic validation and TTL declarations. Corrected stale examination contract text and fixed floating-point rejection of valid two-decimal marks in request and model validation. This targeted offline review is not proof of complete API conformance or live security behavior.
+- Node 24 regression: 79 passed, one existing todo; lint passed; production npm audit reported zero vulnerabilities. Initial account, email, persistent fixtures and live integration are owner-deferred. Frontend handoff appears in backend README; live integration and production readiness remain pending.
 
 ## 10. First Codex task
 

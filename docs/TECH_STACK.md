@@ -351,6 +351,10 @@ Do not treat an open choice as approved just because an example is shown in this
 11. Follow the strict environment and Git rules in root `AGENTS.md`. No Git command without explicit owner permission, and all repository write operations are owner-only. Report changed files, non-Git test results, blockers and owner actions; suggest commit messages only.
 12. Use the approved free-tier hosting targets and no-additional-cost goal. Do not enable billable services or deploy without explicit authorization.
 
+## 15.1 B10.1 Gemini integration decision
+
+The Gemini adapter uses Node 24's built-in `fetch` against the Gemini Interactions REST endpoint; no Google SDK or extra dependency is added. The configured demonstration model is `gemini-3.8-flash`, selected because current official documentation describes structured JSON output and lists free-tier availability. It remains optional: disabled and labelled mock modes are supported. The adapter has server-side allowlisting, a structured JSON schema, output validation, bounded timeout/output tokens and one retry only for transient unavailability. Reconfirm model availability, free-tier quota and provider terms at B10.2 before a real request; no real student data may be used.
+
 ## 16. Official documentation
 
 Core compatibility/release sources checked 2026-12-04:

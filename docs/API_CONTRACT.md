@@ -4,6 +4,19 @@ Authentication uses same-origin HttpOnly cookies: a 15-minute HS256 access JWT a
 
 This document records implemented backend behavior. The common prefix is `/api`.
 
+## School Admin academic setup (B5 backend)
+
+All `/api/admin` routes require an authenticated active `SCHOOL_ADMIN` session. School scope is derived from that session; `schoolId` is never accepted as route, query or body authority. Responses are private and non-cacheable. Mutations also require the exact configured `Origin` and matching `X-CSRF-Token`.
+
+- `GET /api/admin/overview`: returns the current active session (or `null`), student and teacher status counts, active class count and recent B5 administrative audit events. It deliberately has no attendance, examination, marks or analytics fields yet.
+- Sessions: `GET /sessions`; `POST /sessions` (`{name,startDate,endDateExclusive}`); `PATCH /sessions/:id`; `PATCH /sessions/:id/status` (`ACTIVE` or `CLOSED`). Sessions begin `PLANNED`; only planned-to-active and active-to-closed transitions are allowed. Dates are real `YYYY-MM-DD` values with an exclusive end; the controlled index plan permits one active session per school.
+- Subjects/classes: `GET`, `POST`, and `PATCH` under `/subjects` and `/classes`. Class creation accepts `{sessionId,grade,section?,subjectIds?}`; its same-school session and subjects are verified. Names/codes and class identity have the documented tenant-scoped uniqueness; reference records are archived/status-managed rather than deleted.
+- Teachers: `GET /teachers`, `GET /teachers/:id`, `POST /teachers`, `PATCH /teachers/:id`, `POST /teachers/:id/reissue-activation`, and `PATCH /teachers/:id/status`. These reuse opaque seven-day activation tokens and never return raw tokens. Profile edits invalidate sessions; disabling increments authorization version and revokes sessions/tokens transactionally.
+- Students: `GET /students`, `GET /students/:id`, `POST /students`, `PATCH /students/:id`, `POST /students/:id/enrollments`, and `POST /enrollments/:id/transfer`. Admission identifiers are school-unique. Active-session/class enrollment rejects duplicate/overlapping intervals; transfer ends the former enrollment and creates a successor transactionally.
+- Assignments: `GET /assignments`, `POST /assignments`, and `PATCH /assignments/:id/end`. `CLASS` assignments have a null subject; `SUBJECT` assignments require an active same-school teacher and a subject configured for the class. Effective-date class/subject authorization helpers are provided for future Teacher Workspace routes.
+
+All references are verified in the tenant-scoped repository. Strict validation rejects unknown write fields and query operators. Relevant mutations append audit events. Actual replica-set index, rollback and concurrent-write verification remains pending authorized infrastructure.
+
 ## Platform overview, schools and onboarding (B4 backend)
 
 All endpoints below require an authenticated, active Super Admin session. Mutations also require the exact configured Origin and `X-CSRF-Token`. Responses are private and non-cacheable.

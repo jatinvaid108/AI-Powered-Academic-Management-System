@@ -9,8 +9,10 @@ import { createDemoRequestRouter } from './modules/demoRequests/demoRequest.rout
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createPlatformRouter } from './modules/platform/platform.routes.js';
 import { platformRepository } from './modules/platform/platform.repository.js';
+import { createAdminRouter } from './modules/admin/admin.routes.js';
+import { adminRepository } from './modules/admin/admin.repository.js';
 
-export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false, platformRepo = platformRepository, activationDelivery }) {
+export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false, platformRepo = platformRepository, adminRepo = adminRepository, activationDelivery }) {
   const app = express();
   app.disable('x-powered-by');
   // Trust proxy remains disabled until actual forwarding infrastructure is verified.
@@ -29,6 +31,7 @@ export function createApp({ origin, logger, isDatabaseReady, demoRequestReposito
   app.use('/api/demo-requests', createDemoRequestRouter(demoRequestRepository));
   if (authService) app.use('/api/auth', createAuthRouter({ authService, origin, secureCookies }));
   if (authService) app.use('/api/platform', createPlatformRouter({ authService, repository: platformRepo, origin, activationDelivery }));
+  if (authService) app.use('/api/admin', createAdminRouter({ authService, repository: adminRepo, origin, activationDelivery }));
 
   app.use(notFound);
   app.use(errorHandler(logger));

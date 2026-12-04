@@ -26,6 +26,16 @@ Super Admins can list/filter/view demo requests and move them between `NEW`, `CO
 
 The platform paths and exact response/error contracts are in `docs/API_CONTRACT.md`. Isolated B4 route/model tests cover role authorization, Origin/CSRF, validation, duplicate-account handling, raw-token non-disclosure, reissue/status failures and demo inbox behavior. They do not prove real Atlas indexes, replica-set transaction rollback/races, or email delivery.
 
+## B5 School Admin academic setup
+
+`/api/admin` is private/no-store and School-Admin-only. Its school ID comes exclusively from the authenticated principal; all writes use existing exact-origin and CSRF protections. It provides a truthful dashboard (active session, student/teacher/class counts and administrative activity only), sessions, session-specific classes, subjects, teacher accounts, assignment responsibilities, staff-side student records and historical enrollment transfers. It does not fabricate attendance, examinations, results, analytics or student accounts.
+
+The new models are `academicSessions`, `classes`, `subjects`, `teacherAssignments`, `students` and `enrollments`. Their unique/partial indexes are part of the offline plan from `node scripts/initialize-indexes.js`; startup does not create them. Security-sensitive B5 writes fail closed with 503 if the documented indexes are unavailable. Provisioning, status changes and enrollment transfers use short transactions with minimal audit events.
+
+Teacher invitations reuse opaque seven-day activation tokens and the disabled/mock adapter. Raw tokens are never serialized, audited or logged. Editing a teacher revokes active sessions; disabling also revokes unused one-time tokens. Enrollment requires active same-school records, rejects duplicate/overlapping intervals and transfers by ending the old record before creating a successor. `src/modules/academic/teacherAssignment.authorization.js` supplies effective-date class/subject checks for future Teacher Workspace authorization.
+
+`tests/adminB5.test.js` covers roles, tenant derivation, CSRF/origin, strict input, activation-token non-disclosure, lifecycle conflicts, enrollment transfers, assignment shapes and index declarations. It does not prove live MongoDB partial indexes, transaction rollback/concurrency or email delivery; those remain owner-authorized work on an isolated replica-set-compatible database.
+
 ## Code organization
 
 `src/config/` owns configuration, database connection helpers and logger setup; `src/app.js` composes Express middleware and routes; `src/server.js` starts the process, initializes the connection and handles shutdown. Shared request logging, not-found and error handling live in `src/middleware/`. As features are approved, place their routes, controllers, services, models and validation schemas together in feature folders under `src/modules/`. Add `src/integrations/` for external service adapters when required. These directories are not created until they contain actual code.

@@ -4,7 +4,13 @@ import { User } from '../modules/users/user.model.js';
 import { AuthToken } from '../modules/auth/authToken.model.js';
 import { AuthSession } from '../modules/auth/authSession.model.js';
 import { AuditEvent } from '../modules/audit/auditEvent.model.js';
+import { AcademicSession } from '../modules/academic/academicSession.model.js';
+import { AcademicClass } from '../modules/academic/class.model.js';
+import { Subject } from '../modules/academic/subject.model.js';
+import { TeacherAssignment } from '../modules/academic/teacherAssignment.model.js';
+import { Student } from '../modules/students/student.model.js';
+import { Enrollment } from '../modules/students/enrollment.model.js';
 
 export function indexPlan() {
-  return [DemoRequest, School, User, AuthToken, AuthSession, AuditEvent].flatMap((model) => model.schema.indexes().map(([key, options]) => ({ collection: model.collection.collectionName, key, options })));
+  return [DemoRequest, School, User, AuthToken, AuthSession, AuditEvent, AcademicSession, AcademicClass, Subject, TeacherAssignment, Student, Enrollment].flatMap((model) => model.schema.indexes().map(([key, options]) => ({ collection: model.collection.collectionName, key, options })));
 }

@@ -55,7 +55,7 @@ At each phase handoff, report files changed, actual non-Git checks, outstanding 
 | 2 | Public website and demo requests | 1 | Not started |
 | 3 | Authentication and security | 1 | Backend B3 implemented and isolated tests verified; frontend/live DB pending |
 | 4 | Super Admin | 2 demo inbox, 3 | Not started |
-| 5 | School Admin academic setup | 4 | Not started |
+| 5 | School Admin academic setup | 4 | Backend implemented; frontend and live verification pending |
 | 6 | Teacher workspace | 5 | Not started |
 | 7 | Attendance | 5, 6 | Not started |
 | 8 | Examinations, marks and results | 5, 6 | Not started |
@@ -137,9 +137,9 @@ B4 backend implementation is complete with isolated HTTP/model tests: Super Admi
 
 **Dependencies:** Phase 4; confirm session, enrollment, class/section naming, role and assignment policies.
 
-- [ ] Implement `academicSessions`, `classes`, `subjects`, `teacherAssignments`, `students`, `enrollments` per DATABASE_DESIGN. Use tenant-scoped queries, indexes, date/session validation and integrity checks. Preserve history; archive referenced records instead of deleting them.
-- [ ] Create school admin operations for academic sessions, classes/sections, subjects, teacher accounts and assignments, basic student profiles and enrollments. Proposed API groups `/api/admin/sessions`, `/classes`, `/subjects`, `/teachers`, `/students`, `/assignments` under `/api/admin`.
-- [ ] Implement teacher onboarding/deactivation, assignment creation/edit, class-teacher vs subject permissions, enrollment creation and approved transfer/correction behavior. No teacher creation of classes or enrollment unless owner explicitly changes policy.
+- [x] 2026-12-04: Implemented backend `academicSessions`, `classes`, `subjects`, `teacherAssignments`, `students` and `enrollments`, including tenant-scoped queries, controlled index definitions, date/session/reference validation, archival/status lifecycle and historical enrollment transfer. Live index and transaction behavior remain pending approved infrastructure.
+- [x] 2026-12-04: Implemented School Admin backend routes under `/api/admin` for dashboard, academic structure, teacher accounts/activation, assignments, student records and enrollment history. The contract is recorded in `API_CONTRACT.md`.
+- [x] 2026-12-04: Implemented teacher invitation/reissue/disable, session invalidation, class/subject assignment responsibilities and reusable effective-date assignment authorization helpers. No teacher class/student-management permission was added.
 - [ ] Build actual School Admin Overview (`30:163`), Students Management (`33:253`) and Student Details (`34:526`) frames. Derive class/section, session, subject, teacher, assignment and create/edit/detail forms from established patterns. Wire real data, search, filters, paging and actionable navigation; dashboard metrics from authorized data or truthful empty states.
 - [ ] Test duplicate email/admission/class/enrollment rules, cross-school ID spoofing and references, concurrent uniqueness, enrollment history/transfer rollback, archived/inactive records, assignments and session switches. Staff-managed student records only; no student accounts.
 
@@ -328,7 +328,8 @@ Do not hold unrelated development when one decision remains open. Label blocked 
 | 2 | Demo-request backend implemented and isolated tests run with a test-only injected repository. | Real database/index/concurrency verification, public frontend and combined phase gate remain pending. |
 | 3 | 2026-12-04: B3 backend auth/session/authorization implementation, isolated HTTP/security tests, docs and owner-gated provisioning script completed. | Frontend auth screens, live isolated replica-set indexes/transactions, Node 24, email provider decision/delivery, hosted proxy/cookie verification, and owner Git checks remain pending. |
 | 4 | 2026-12-04: B4 backend implementation completed: protected platform school/admin/demo APIs, opaque activation issuance/reissue, account-session revocation, audit events, isolated B4 tests, full backend regression and lint. | Super Admin frontend, owner-approved email delivery, real isolated replica-set transaction/index/concurrency/rollback tests, Node 24 and owner Git checks. |
-| 5–12 | No implementation evidence yet | All tasks pending |
+| 5 | 2026-12-04: B5 backend academic setup implemented: School Admin dashboard aggregates, sessions/classes/subjects, teacher provisioning/status, students/enrollment history, teacher assignments, controlled indexes, audit events, isolated route/model/security tests, full backend regression and lint. | School Admin frontend, live isolated replica-set index/transaction/concurrency/rollback tests, email provider delivery, Node 24 and owner Git checks. |
+| 6–12 | No implementation evidence yet | All tasks pending |
 
 After each authorized phase/task, append a brief entry with date, tasks completed, files changed, checks actually run and results, outstanding blockers/decisions, owner actions (including Git checks), and next proposed task. Do not fabricate a test log, commit SHA or deployment URL. The owner controls when to commit, push and start the next phase.
 

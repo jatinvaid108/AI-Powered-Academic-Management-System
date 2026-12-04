@@ -341,7 +341,23 @@ After each authorized phase/task, append a brief entry with date, tasks complete
 - [x] Replace policy-blocked official issuance with School-Admin approval, immutable snapshots, duplicate prevention, audited supersession, and snapshot-based PDFs.
 - [x] Implement Gemini REST adapter using native `fetch`; disabled/mock modes, privacy allowlist, structured JSON validation, bounded timeout/output/tokens, route limits and safe retry/errors are retained.
 - [x] Add B10.1 isolated tests; `npm run lint` and `npm test` passed (79 tests, 1 pre-existing todo). `npm audit --omit=dev --audit-level=high` reported 0 vulnerabilities.
-- [ ] B10.2 owner-authorized live work: apply/index-check an isolated replica-set-compatible database, configure private Gemini credentials, verify account-specific free-tier/terms, make no provider request until approved, then run transaction/concurrency/PDF/AI smoke checks. No frontend or production deployment is part of B10.1.
+- [ ] B10.2 owner-authorized live work: rotate the exposed credential; confirm the exact Classwise development database and current index/duplicate state; apply/index-check reviewed indexes; confirm account-specific Gemini free-tier/terms before any minimal synthetic provider request; then run non-destructive transaction/concurrency/PDF/AI checks with explicitly approved unique fixtures. No frontend or production deployment is part of B10.2.
+
+## 9.2 B10.2 handoff (2026-12-04)
+
+- [x] Verify Node.js 24.23.0 and npm 11.21.3 against the package engine (`>=24 <25`); `npm ci --dry-run --ignore-scripts` and the installed production dependency tree are consistent with the lockfile.
+- [x] Validate the private environment without outputting values; all non-default required variables are present, Gemini is configured with `gemini-3.8-flash`, and `.env.example` documents all schema keys.
+- [x] Review the offline plan: 46 indexes across 18 expected collections (22 unique, seven partial and two TTL), including tenant-scoped compound indexes. The guarded script is ready for owner-run application only after credential rotation and exact target confirmation.
+- [x] Verify Google's current model and Interactions REST/structured-output documentation; add the required `Api-Revision: 2026-05-20` header and extend the isolated adapter contract test.
+- [x] Run the full Node 24 regression suite (78 passed, one existing todo), lint, and `npm audit --omit=dev --audit-level=high` (zero production vulnerabilities).
+- [x] Prepare the existing-development-database verification sequence and document the TTL retention consequence: applying the full plan can automatically delete expired authentication tokens and sessions, so that effect requires explicit owner review before application.
+- [ ] Do not apply indexes or connect to the current database while the configured credential remains exposed. Do not create an account, persistent fixtures, external email service, or external Gemini request without the listed owner confirmations.
+
+## 9.3 B10.2 continuation and B10.3 review
+
+- Owner confirmed Gemini free-tier eligibility and applicable terms, and approved the two authentication TTL definitions. Synthetic Gemini attempts returned `AI_TIMEOUT` at 2.5 and 10 seconds; actual output and model access remain unverified. MongoDB credential exposure remains unresolved; no database connection or index application was performed.
+- Reviewed endpoint inventory, authentication/tenant guards, key academic validation and TTL declarations. Corrected stale examination contract text and fixed floating-point rejection of valid two-decimal marks in request and model validation. This targeted offline review is not proof of complete API conformance or live security behavior.
+- Node 24 regression: 79 passed, one existing todo; lint passed; production npm audit reported zero vulnerabilities. Initial account, email, persistent fixtures and live integration are owner-deferred. Frontend handoff appears in backend README; live integration and production readiness remain pending.
 
 ## 10. First Codex task
 

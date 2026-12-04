@@ -1,4 +1,7 @@
 const prohibited = /\b(diagnos\w*|disabilit\w*|intelligen\w*|personality\w*|disciplin\w*|promotion\w*|punish\w*|grade\w*)/i;
+// The Gemini Interactions REST endpoint currently requires this revision header.
+// Keep it explicit so a server-side API revision change is reviewed intentionally.
+const geminiApiRevision = '2026-05-20';
 
 export class AiProviderError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -57,7 +60,7 @@ async function requestGemini({ fetchImpl, apiKey, model, payload, timeoutMs, max
   try {
     const response = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST', signal: controller.signal,
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey, 'api-revision': geminiApiRevision },
       body: JSON.stringify({ ...geminiRequestBody(payload, maxOutputTokens), model }),
     });
     if (!response.ok) throw errorForStatus(response.status);

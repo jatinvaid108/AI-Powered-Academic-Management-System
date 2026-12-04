@@ -4,7 +4,7 @@ import { objectId, pagination } from '../admin/admin.validation.js';
 const text = (max) => z.string().trim().min(1).max(max);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => Number.isFinite(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value));
 const finiteNumber = z.number().finite();
-const markNumber = finiteNumber.gte(0).refine((value) => Number.isInteger(value * 100), 'At most two decimal places are allowed');
+const markNumber = finiteNumber.gte(0).refine((value) => Number(value.toFixed(2)) === value, 'At most two decimal places are allowed');
 
 const subjectConfig = z.object({ subjectId: objectId, maxMarks: finiteNumber.gt(0), examDate: date.optional() }).strict();
 const classConfig = z.object({ classId: objectId, subjects: z.array(subjectConfig).min(1).max(100) }).strict().superRefine((value, ctx) => {

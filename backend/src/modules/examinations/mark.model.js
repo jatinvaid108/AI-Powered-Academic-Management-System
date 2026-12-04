@@ -23,7 +23,7 @@ schema.index({ schoolId: 1, examId: 1, classId: 1, subjectId: 1 });
 schema.index({ schoolId: 1, studentId: 1, sessionId: 1, examId: 1 });
 
 schema.pre('validate', function () {
-  if (Math.round(this.score * 100) !== this.score * 100) this.invalidate('score', 'Marks support at most two decimal places');
+  if (Number.isFinite(this.score) && Number(this.score.toFixed(2)) !== this.score) this.invalidate('score', 'Marks support at most two decimal places');
   if (this.absence && this.score !== 0) this.invalidate('score', 'An absent examination entry must score zero');
 });
 export const Mark = mongoose.model('Mark', schema);

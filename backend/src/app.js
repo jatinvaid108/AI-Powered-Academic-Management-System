@@ -17,8 +17,12 @@ import { createAttendanceRouter } from './modules/attendance/attendance.routes.j
 import { attendanceRepository } from './modules/attendance/attendance.repository.js';
 import { createExaminationRouter } from './modules/examinations/examination.routes.js';
 import { examinationRepository } from './modules/examinations/examination.repository.js';
+import { createReportCardRouter } from './modules/reportCards/reportCard.routes.js';
+import { reportCardRepository } from './modules/reportCards/reportCard.repository.js';
+import { createAnalyticsRouter } from './modules/analytics/analytics.routes.js';
+import { analyticsRepository } from './modules/analytics/analytics.repository.js';
 
-export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false, platformRepo = platformRepository, adminRepo = adminRepository, teacherRepo = teacherRepository, attendanceRepo = attendanceRepository, examinationRepo = examinationRepository, attendanceAuthorizer, activationDelivery }) {
+export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false, platformRepo = platformRepository, adminRepo = adminRepository, teacherRepo = teacherRepository, attendanceRepo = attendanceRepository, examinationRepo = examinationRepository, reportCardRepo = reportCardRepository, analyticsRepo = analyticsRepository, attendanceAuthorizer, activationDelivery }) {
   const app = express();
   app.disable('x-powered-by');
   // Trust proxy remains disabled until actual forwarding infrastructure is verified.
@@ -37,10 +41,12 @@ export function createApp({ origin, logger, isDatabaseReady, demoRequestReposito
   app.use('/api/demo-requests', createDemoRequestRouter(demoRequestRepository));
   if (authService) app.use('/api/auth', createAuthRouter({ authService, origin, secureCookies }));
   if (authService) app.use('/api/platform', createPlatformRouter({ authService, repository: platformRepo, origin, activationDelivery }));
-  if (authService) app.use('/api/admin', createAdminRouter({ authService, repository: adminRepo, origin, activationDelivery }));
-  if (authService) app.use('/api/teacher', createTeacherRouter({ authService, repository: teacherRepo }));
+  if (authService) app.use('/api/admin', createAdminRouter({ authService, repository: adminRepo, origin, analyticsRepository: analyticsRepo, activationDelivery }));
+  if (authService) app.use('/api/teacher', createTeacherRouter({ authService, repository: teacherRepo, analyticsRepository: analyticsRepo }));
   if (authService) app.use('/api/attendance', createAttendanceRouter({ authService, repository: attendanceRepo, origin, attendanceAuthorizer }));
   if (authService) app.use('/api/examinations', createExaminationRouter({ authService, repository: examinationRepo, origin }));
+  if (authService) app.use('/api/report-cards', createReportCardRouter({ authService, repository: reportCardRepo, origin }));
+  if (authService) app.use('/api/analytics', createAnalyticsRouter({ authService, repository: analyticsRepo }));
 
   app.use(notFound);
   app.use(errorHandler(logger));

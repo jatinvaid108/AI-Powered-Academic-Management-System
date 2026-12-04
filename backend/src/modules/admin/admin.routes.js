@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuthentication, requireCsrf, requireRoles, requireSameOrigin } from '../../middleware/auth.js';
 import { AuthError } from '../auth/authErrors.js';
+import { classAnalyticsQuery, parse as parseAnalytics } from '../analytics/analytics.validation.js';
 import { digestOpaqueToken, generateOpaqueToken } from '../auth/tokens.js';
 import { accountStatus, assignmentCreate, assignmentEnd, classCreate, classUpdate, enrollmentCreate, enrollmentTransfer, objectId, pagination, parse, sessionCreate, sessionStatus, sessionUpdate, studentCreate, studentUpdate, subjectCreate, subjectUpdate, teacherCreate, teacherUpdate } from './admin.validation.js';
 
@@ -13,14 +14,14 @@ const missing = () => fail('NOT_FOUND', 404, 'Record not found');
 function parseOrThrow(schema, input) { const value = parse(schema, input); if (!value) throw invalid(); return value; }
 function listSchema(statuses = []) { return pagination.extend({ status: statuses.length ? z.enum(statuses).optional() : z.undefined().optional(), sessionId: objectId.optional(), classId: objectId.optional(), teacherId: objectId.optional() }).strict(); }
 
-export function createAdminRouter({ authService, repository, origin, activationDelivery = { async sendActivation() { return { delivered: false, mode: 'disabled' }; } } }) {
+export function createAdminRouter({ authService, repository, origin, analyticsRepository, activationDelivery = { async sendActivation() { return { delivered: false, mode: 'disabled' }; } } }) {
   const router = Router();
   router.use((_req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); });
   router.use(requireAuthentication(authService), requireRoles('SCHOOL_ADMIN'));
   const schoolId = (req) => String(req.auth.user.schoolId);
   const mutate = [requireSameOrigin(origin), requireCsrf(authService)];
 
-  router.get('/overview', async (req, res, next) => { try { return res.json(await repository.dashboard(schoolId(req))); } catch (error) { return next(error); } });
+  router.get('/overview', async (req, res, next) => { try { const dashboard = await repository.dashboard(schoolId(req)); if (!Object.keys(req.query).length) return res.json(dashboard); const filters = parseAnalytics(classAnalyticsQuery, req.query); if (!filters) throw invalid(); return res.json({ ...dashboard, academicAnalytics: await analyticsRepository?.classSummary?.({ schoolId: schoolId(req), auth: req.auth, filters }) ?? null }); } catch (error) { return next(error); } });
   router.get('/sessions', async (req, res, next) => { try { return res.json(await repository.listSessions(schoolId(req), parseOrThrow(listSchema(['PLANNED', 'ACTIVE', 'CLOSED']), req.query))); } catch (error) { return next(error); } });
   router.post('/sessions', ...mutate, async (req, res, next) => { try { const academicSession = await repository.createSession({ schoolId: schoolId(req), actorId: req.auth.user._id, data: parseOrThrow(sessionCreate, req.body) }); return res.status(201).json({ session: academicSession }); } catch (error) { return next(error); } });
   router.patch('/sessions/:id', ...mutate, async (req, res, next) => { try { const academicSession = await repository.updateSession({ schoolId: schoolId(req), id: parseOrThrow(objectId, req.params.id), actorId: req.auth.user._id, data: parseOrThrow(sessionUpdate, req.body) }); if (!academicSession) throw conflict(); return res.json({ session: academicSession }); } catch (error) { return next(error); } });

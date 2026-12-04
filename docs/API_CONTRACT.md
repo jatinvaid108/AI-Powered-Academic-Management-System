@@ -72,6 +72,25 @@ This is a controlled, manual sequence: a Super Admin reviews the inquiry, contac
 
 School creation requires the unique `schools.schoolCode` index and account provisioning/status changes require the unique `users.emailKey`, unique `authTokens.tokenDigest`, and `authSessions.userId/revokedAt/expiresAt` indexes. Security-sensitive account writes fail closed with `503 SERVICE_UNAVAILABLE` when those indexes are unavailable. Changes and corresponding audit events use database transactions. Real MongoDB integration, concurrency and index verification remain pending.
 
+## Report cards and deterministic academic analytics (B8 backend)
+
+`/api/report-cards` and `/api/analytics` are private/no-store. They accept only active School Admin and Teacher sessions; Super Admin has no route to individual academic records, analytics or PDFs. Tenant scope always comes from the session. Mutating draft/PDF routes additionally require the exact configured Origin and matching CSRF header.
+
+- `GET /report-cards`: paginated issued-snapshot list with `page`, `limit`, optional `sessionId`, `examId`, `classId`, `studentId` and status. School Admin receives own-school records. Teachers are reauthorized as class teachers against the report class and dated examination subjects before each result is returned.
+- `POST /report-cards/drafts`: accepts `{examId,classId,studentId}` and derives a non-persisted current-data draft with student/enrollment/session/class/examination identity, subject marks, deterministic totals, attendance summary and no invented grade/pass result. An authorized class teacher can generate it; a subject-only teacher cannot receive complete results.
+- `POST /report-cards/drafts/class`: accepts `{examId,classId}` and produces authorized class-teacher draft items from historical enrollment context. It is a bounded response workflow, not an official batch issuance.
+- `POST /report-cards/drafts/pdf`: accepts the individual draft payload and streams a PDFKit PDF. It is visibly labelled `DRAFT — NOT AN OFFICIAL REPORT`, has a safe inline filename and `Cache-Control: private, no-store`; no file is stored on disk.
+- `GET /report-cards/:id` and `GET /report-cards/:id/pdf`: retrieve an issued immutable snapshot and stream its official PDF after rechecking tenant/class-teacher authorization. Official PDFs use the stored snapshot, not mutable records, and sensitive downloads append a minimal audit event.
+- `POST /report-cards/drafts/issue`: is intentionally blocked with `409 ACADEMIC_POLICY_REQUIRED`. A finalized and complete result is necessary but not sufficient for an official report because grading/pass, display rounding, publication, amendment/supersession and approval policy are unresolved. No report snapshot is created and no fake successful issuance is returned.
+
+`reportCards` declares unique tenant/exam/student/version and partial-current-issued indexes, plus a historical student/session list index. Issued snapshot content is immutable. The model is ready for the approved future issue/reissue transaction, but B8 does not bypass pending policy by marking any report issued.
+
+- `GET /analytics/class?sessionId&classId[&subjectId&fromDate&toDate]` returns assignment-scoped class attendance totals/trend, subject percentage averages from submitted marks, and examination comparison points. Each point marks whether it is provisional (`status !== FINALIZED`). Missing marks are excluded rather than converted to zero; a zero denominator returns `null`.
+- `GET /analytics/students/:studentId?sessionId&classId[&subjectId&fromDate&toDate]` returns a permitted student's attendance and examination progression, with `performanceChange` only when at least two complete examination points exist. No risk threshold or classification is applied.
+- `GET /analytics/dashboard` accepts the class query and returns the same chart-ready scoped class structure. `GET /admin/overview` may append `academicAnalytics` when supplied the same complete class query; `GET /teacher/overview` may append it when supplied `sessionId` and `classId`. Empty/no-data and zero are distinct.
+
+Analytics derives from authoritative attendance, examination and mark records. It has no external AI provider, no saved AI insight collection, no fabricated thresholds and no external student-data transfer.
+
 ## GET /api/health
 
 Public readiness check. Returns `200` with `{"status":"ready"}` when Mongoose reports an active connection, or `503` with `{"status":"unavailable"}` otherwise. Responses use `Cache-Control: no-store`. It does not test AI, email, or expose database details. The server starts listening only after its initial database connection succeeds.

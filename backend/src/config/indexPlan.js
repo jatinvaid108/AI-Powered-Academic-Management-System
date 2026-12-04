@@ -14,7 +14,8 @@ import { AttendanceRegister } from '../modules/attendance/attendanceRegister.mod
 import { AttendanceRecord } from '../modules/attendance/attendanceRecord.model.js';
 import { Examination } from '../modules/examinations/examination.model.js';
 import { Mark } from '../modules/examinations/mark.model.js';
+import { ReportCard } from '../modules/reportCards/reportCard.model.js';
 
 export function indexPlan() {
-  return [DemoRequest, School, User, AuthToken, AuthSession, AuditEvent, AcademicSession, AcademicClass, Subject, TeacherAssignment, Student, Enrollment, AttendanceRegister, AttendanceRecord, Examination, Mark].flatMap((model) => model.schema.indexes().map(([key, options]) => ({ collection: model.collection.collectionName, key, options })));
+  return [DemoRequest, School, User, AuthToken, AuthSession, AuditEvent, AcademicSession, AcademicClass, Subject, TeacherAssignment, Student, Enrollment, AttendanceRegister, AttendanceRecord, Examination, Mark, ReportCard].flatMap((model) => model.schema.indexes().map(([key, options]) => ({ collection: model.collection.collectionName, key, options })));
 }

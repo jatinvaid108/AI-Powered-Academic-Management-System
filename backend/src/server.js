@@ -22,8 +22,9 @@ try {
   process.exit(1);
 }
 
-const authService = createAuthService({ repository: createMongoAuthRepository(), config, emailDelivery: createEmailDelivery(config.EMAIL_DELIVERY_MODE) });
-const app = createApp({ origin: config.APP_ORIGIN, logger, isDatabaseReady: databaseReady, authService, secureCookies: config.NODE_ENV === 'production' });
+const emailDelivery = createEmailDelivery(config.EMAIL_DELIVERY_MODE);
+const authService = createAuthService({ repository: createMongoAuthRepository(), config, emailDelivery });
+const app = createApp({ origin: config.APP_ORIGIN, logger, isDatabaseReady: databaseReady, authService, secureCookies: config.NODE_ENV === 'production', activationDelivery: emailDelivery });
 const server = app.listen(config.PORT, '0.0.0.0', () => logger.info('Server listening'));
 server.on('error', () => { logger.fatal('Server failed'); process.exit(1); });
 

@@ -5,5 +5,8 @@ export function createEmailDelivery(mode) {
     async sendPasswordReset() {
       return { delivered: false, mode };
     },
+    async sendActivation() {
+      return { delivered: false, mode };
+    },
   };
 }

@@ -91,7 +91,7 @@ export function createMongoAuthRepository() {
         const token = await AuthToken.findOneAndUpdate({ tokenDigest: digest, purpose, consumedAt: null, revokedAt: null, expiresAt: { $gt: now } }, { $set: { consumedAt: now } }, { new: true, session: dbSession }).lean();
         if (!token) return null;
         const status = purpose === 'ACTIVATION' ? 'ACTIVE' : undefined;
-        const user = await User.findOneAndUpdate({ _id: token.userId, ...(status ? { status: 'INVITED' } : {}) }, { $set: { passwordHash, ...(status ? { status } : {}) }, $inc: { authVersion: 1 } }, { new: true, session: dbSession }).select('+passwordHash').lean();
+        const user = await User.findOneAndUpdate({ _id: token.userId, status: status ? 'INVITED' : 'ACTIVE' }, { $set: { passwordHash, ...(status ? { status } : {}) }, $inc: { authVersion: 1 } }, { new: true, session: dbSession }).select('+passwordHash').lean();
         if (!user) throw new AuthPersistenceError('Account status changed');
         await AuthSession.updateMany({ userId: user._id, revokedAt: null }, { $set: { revokedAt: now, revokedReason: 'PASSWORD_CHANGED' } }, { session: dbSession });
         await AuditEvent.create([{ schoolId: user.schoolId, actorId: user._id, action: 'PASSWORD_CHANGED', entityType: 'USER', entityId: user._id, occurredAt: now }], { session: dbSession });

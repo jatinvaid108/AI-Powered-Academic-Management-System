@@ -4,6 +4,36 @@ Authentication uses same-origin HttpOnly cookies: a 15-minute HS256 access JWT a
 
 This document records implemented backend behavior. The common prefix is `/api`.
 
+## Platform overview, schools and onboarding (B4 backend)
+
+All endpoints below require an authenticated, active Super Admin session. Mutations also require the exact configured Origin and `X-CSRF-Token`. Responses are private and non-cacheable.
+
+- `GET /api/platform/overview`: counts schools by status and total, School Admin accounts by status and demo requests by status; includes the five most recent schools and up to ten recent administrative audit events.
+- `GET /api/platform/schools`: accepts `page` (1–10000), `limit` (1–100), `search`, `status` (ACTIVE or SUSPENDED), and `sort` (`name` or `recent`); returns `{items,total,page,limit}`. Search is literal case-insensitive text.
+- `GET /api/platform/schools/:id`: returns `{school}` or 404.
+- `POST /api/platform/schools`: accepts `schoolCode`, `name`, and optional `contactEmail`, `contactName`, `timezone`; creates an ACTIVE school. Duplicate school code returns 409.
+- `PATCH /api/platform/schools/:id`: accepts only `name`, `contactEmail`, `contactName`, `timezone`.
+- `PATCH /api/platform/schools/:id/status`: accepts `{status}` as ACTIVE or SUSPENDED; repeating the current status or referencing a nonexistent school returns 409. Suspension invalidates school user authentication versions and revokes sessions transactionally; reactivation does not restore them.
+
+### School Admin accounts
+
+- `GET /api/platform/schools/:id/admins`: paginated School Admin directory for the target school. It accepts `page` (1–10000), `limit` (1–100), optional literal case-insensitive `search`, and `status` (`INVITED`, `ACTIVE` or `DISABLED`), returning `{items,total,page,limit}`. Password hashes and authentication-version fields are never returned.
+- `POST /api/platform/schools/:id/admins`: accepts only `{name,email}` and atomically creates an `INVITED` School Admin for an ACTIVE school, a single-use activation token, and `ACCOUNT_CREATED` / `ACTIVATION_ISSUED` audit events. The account email is globally unique; collision returns `409 DUPLICATE_ACCOUNT`. The raw opaque activation token is passed only to the server-side delivery adapter and is never returned or logged. Response is `201 {admin,activation:{delivered,mode}}`; `delivered:false` honestly means no email has been sent.
+- `POST /api/platform/schools/:schoolId/admins/:adminId/reissue-activation`: revokes unused earlier activation tokens and issues one new seven-day token only for the matching `INVITED` School Admin. It appends `ACTIVATION_REISSUED`; it returns `409 INVALID_TRANSITION` for a missing, cross-school, active or disabled target. Its response does not contain a raw token.
+- `PATCH /api/platform/schools/:schoolId/admins/:adminId/status`: accepts only `{status}`. `INVITED` or `ACTIVE` can move to `DISABLED`; disable increments `authVersion`, revokes all active sessions and unused one-time tokens in the same transaction, and appends `ACCOUNT_STATUS_CHANGED`. A disabled account with a password can return to `ACTIVE`; a disabled unactivated account can return to `INVITED` and must then receive a reissued activation link. Invalid, repeated or cross-school transitions return `409 INVALID_TRANSITION`.
+
+### Demo inbox
+
+- `GET /api/platform/demo-requests`: paginated list accepting `page` (1–10000), `limit` (1–100), optional literal case-insensitive `search`, and `status` (`NEW`, `CONTACTED` or `CLOSED`), returning `{items,total,page,limit}`.
+- `GET /api/platform/demo-requests/:id`: returns `{demoRequest}` or `404 NOT_FOUND`.
+- `PATCH /api/platform/demo-requests/:id/status`: accepts `{status}` from `NEW`, `CONTACTED` and `CLOSED`. A changed non-`NEW` status records `handledBy` and `handledAt`; return to `NEW` clears them. Repeated/missing requests return `409 INVALID_TRANSITION`. Every status update is transactional with an append-only `DEMO_REQUEST_STATUS_CHANGED` audit event.
+
+### Demo request to school onboarding
+
+This is a controlled, manual sequence: a Super Admin reviews the inquiry, contacts the requester outside the product, registers the school with `POST /schools`, provisions the School Admin with `POST /schools/:id/admins`, then marks the inquiry `CONTACTED` or `CLOSED` as appropriate. It never automatically creates a school, account, calendar booking or sends a public response beyond the existing request confirmation. The School Admin sets a password through `POST /api/auth/activate` using the opaque link delivered by an approved server-side adapter. The default delivery adapter is disabled, so an invite can be recorded but cannot be received until the owner approves and configures a provider.
+
+School creation requires the unique `schools.schoolCode` index and account provisioning/status changes require the unique `users.emailKey`, unique `authTokens.tokenDigest`, and `authSessions.userId/revokedAt/expiresAt` indexes. Security-sensitive account writes fail closed with `503 SERVICE_UNAVAILABLE` when those indexes are unavailable. Changes and corresponding audit events use database transactions. Real MongoDB integration, concurrency and index verification remain pending.
+
 ## GET /api/health
 
 Public readiness check. Returns `200` with `{"status":"ready"}` when Mongoose reports an active connection, or `503` with `{"status":"unavailable"}` otherwise. Responses use `Cache-Control: no-store`. It does not test AI, email, or expose database details. The server starts listening only after its initial database connection succeeds.

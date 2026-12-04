@@ -12,7 +12,19 @@ Auto-index creation is disabled; database indexes need a reviewed setup process.
 
 The public `POST /api/demo-requests` endpoint uses MongoDB; automated HTTP tests inject a fake repository only in the tests. It returns 503 when persistence or its required unique submission-key index is unavailable. A guarded startup does not create indexes. Before enabling submissions, the owner must authorize a controlled index setup on the intended isolated database: `demoRequests` requires a unique `{ submissionKey: 1 }` index with partial filter `{ submissionKey: { $type: 'string' } }` and the documented `{ status: 1, createdAt: -1 }` index. Inspect existing records and indexes first; resolve conflicts with owner approval, never drop data automatically. The endpoint checks the unique index before each write.
 
-With an authorized isolated database and private credentials configured, verify connection, index definitions and concurrent same-key requests, plus persistence and failure behavior. These checks are pending. Node 24, proxy/cold-start behavior, retention policy and actual Git ignore/tracking status also remain unverified. The optional form values are bounded strings until select options are approved. The draft inquiry status is `NEW`; no email or internal inquiry interface is implemented.
+With an authorized isolated database and private credentials configured, verify connection, index definitions and concurrent same-key requests, plus persistence and failure behavior. These checks are pending. Node 24, proxy/cold-start behavior, retention policy and actual Git ignore/tracking status also remain unverified. The optional form values are bounded strings until select options are approved. The draft inquiry status is `NEW`; its Super Admin inbox implementation is described below.
+
+## B4 Super Admin onboarding and demo inbox
+
+`/api/platform` is Super-Admin-only and private/no-store. It provides the overview plus school registration/list/detail/edit/status operations; school suspension increments every associated user's authorization version and revokes their active sessions in the status/audit transaction.
+
+Nested School Admin operations provide paginated/filterable listing, provisioned `INVITED` accounts, controlled status transitions and activation reissue. Provisioning requires the unique `users.emailKey`, unique `authTokens.tokenDigest`, and `authSessions` revocation indexes; it fails closed if any are unavailable. In one transaction it verifies that the school is active, creates the invited user, stores only a SHA-256 digest of a 256-bit opaque activation token, and appends `ACCOUNT_CREATED` plus `ACTIVATION_ISSUED`. Reissue revokes unused old activation tokens before creating a new one. Disabling an account increments its authorization version, revokes its sessions and unused one-time tokens, and appends `ACCOUNT_STATUS_CHANGED`.
+
+The activation link expires after seven days and is supplied only to the server-side email-delivery adapter. It is never returned in API JSON, audits or logs. The built-in adapter is deliberately disabled/mock-only, so a successful provision response may report `activation.delivered: false`; this is not email delivery. An owner-approved provider and real end-to-end delivery verification remain required.
+
+Super Admins can list/filter/view demo requests and move them between `NEW`, `CONTACTED` and `CLOSED`. Each change records handling metadata and `DEMO_REQUEST_STATUS_CHANGED` transactionally. Onboarding is deliberately manual: review/contact the inquiry, register the school, provision its School Admin, deliver an activation link through an approved channel, then update the inquiry status. No public signup, automatic school/account creation, calendar booking or email claim exists.
+
+The platform paths and exact response/error contracts are in `docs/API_CONTRACT.md`. Isolated B4 route/model tests cover role authorization, Origin/CSRF, validation, duplicate-account handling, raw-token non-disclosure, reissue/status failures and demo inbox behavior. They do not prove real Atlas indexes, replica-set transaction rollback/races, or email delivery.
 
 ## Code organization
 

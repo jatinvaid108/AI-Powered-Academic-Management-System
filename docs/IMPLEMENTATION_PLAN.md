@@ -120,14 +120,16 @@ B3 backend implementation: school/user/token/audit foundations now include sessi
 
 ### Phase 4 — Super Admin (F03 and demo request handling)
 
+B4 backend implementation is complete with isolated HTTP/model tests: Super Admin overview/school management, School Admin provisioning/listing/status/revocation/activation reissue, and demo inbox list/detail/status APIs are implemented. Every protected mutation enforces same-origin CSRF checks; onboarding and account/demo state changes append audit events in their transactions. Raw activation tokens are sent only to the server-side delivery adapter and never returned. Real isolated MongoDB replica-set index, transaction, rollback and concurrency verification plus all Super Admin frontend work remain pending; the Phase 4 UI gate is not complete.
+
 **Dependencies:** Phase 3; Phase 2 for inquiry list. Confirm institution identifiers, onboarding fields, activation delivery and account status rules.
 
-- [ ] Implement platform overview aggregates and school list/search/filter/detail operations, scoped to Super Admin (proposed `/api/platform/schools`, `/api/platform/overview`). Avoid individual student data and revenue/billing metrics.
-- [ ] Implement register school, update permitted institution fields and provision School Admin account linked to school. Use uniqueness validation, atomicity for multi-record provisioning, audit actor/time and safe retries.
-- [ ] Implement school activation/suspension with confirmation, audit and immediate access denial even for existing sessions. Preserve all academic history; no destructive tenant deletion.
-- [ ] Implement minimal demo inquiry list/details/status workflow from stored requests if approved (new/contacted/closed proposed); no automatic email/calendar booking or self-service signup.
+- [x] Implement platform overview aggregates and school list/search/filter/detail operations, scoped to Super Admin (proposed `/api/platform/schools`, `/api/platform/overview`). Avoid individual student data and revenue/billing metrics.
+- [x] Implement register school, update permitted institution fields and provision School Admin account linked to school. Unique email/token/session indexes are required before provisioning; school/user/token/audit writes share one transaction. Raw activation tokens never cross the API boundary. Live replica-set rollback/race checks remain pending.
+- [x] Implement school activation/suspension with confirmation, audit and immediate access denial even for existing sessions. Preserve all academic history; no destructive tenant deletion. School Admin disable revokes sessions/tokens and increments authorization version; status restoration does not restore sessions.
+- [x] Implement minimal demo inquiry list/details/status workflow from stored requests (new/contacted/closed); no automatic email/calendar booking or self-service signup. Status changes set/clear handling metadata and append an audit event.
 - [ ] Build derived Super Admin dashboard, schools list, registration form, school details, administrator management and inquiry pages using existing app shell. Account/settings controls limited to approved functionality.
-- [ ] Test school A/B creation and isolation, duplicate identifiers, failed provisioning rollback, status transitions, unauthorized callers and dashboard counts. Verify public users cannot read inquiries.
+- [x] Add isolated B4 HTTP/model tests for authorization, Origin/CSRF protection, strict validation, duplicate accounts, activation-token non-disclosure/reissue denial, account transitions, demo filters/details/status failures and public inquiry denial. Full backend regression and lint pass. Live database index, rollback, concurrent provisioning and two-school persistence tests remain pending an owner-authorized isolated replica-set database.
 
 **Gate:** Super Admin can onboard a fictional school and grant its principal controlled login access; suspended school cannot access protected APIs. No billing or unrestricted academic browsing.
 
@@ -325,7 +327,8 @@ Do not hold unrelated development when one decision remains open. Label blocked 
 | 1 | Backend foundation reviewed; configuration validation and HTTP tests run without live credentials; see backend README. | Node 24, real isolated database connection, frontend/proxy, owner Git checks, and combined Phase 1 gate remain pending. |
 | 2 | Demo-request backend implemented and isolated tests run with a test-only injected repository. | Real database/index/concurrency verification, public frontend and combined phase gate remain pending. |
 | 3 | 2026-12-04: B3 backend auth/session/authorization implementation, isolated HTTP/security tests, docs and owner-gated provisioning script completed. | Frontend auth screens, live isolated replica-set indexes/transactions, Node 24, email provider decision/delivery, hosted proxy/cookie verification, and owner Git checks remain pending. |
-| 4–12 | No implementation evidence yet | All tasks pending |
+| 4 | 2026-12-04: B4 backend implementation completed: protected platform school/admin/demo APIs, opaque activation issuance/reissue, account-session revocation, audit events, isolated B4 tests, full backend regression and lint. | Super Admin frontend, owner-approved email delivery, real isolated replica-set transaction/index/concurrency/rollback tests, Node 24 and owner Git checks. |
+| 5–12 | No implementation evidence yet | All tasks pending |
 
 After each authorized phase/task, append a brief entry with date, tasks completed, files changed, checks actually run and results, outstanding blockers/decisions, owner actions (including Git checks), and next proposed task. Do not fabricate a test log, commit SHA or deployment URL. The owner controls when to commit, push and start the next phase.
 

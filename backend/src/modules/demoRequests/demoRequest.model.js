@@ -8,6 +8,8 @@ const schema = new mongoose.Schema({
   schoolSizeRange: { type: String, trim: true, maxlength: 80 },
   priorities: { type: String, trim: true, maxlength: 1000 },
   status: { type: String, enum: ['NEW', 'CONTACTED', 'CLOSED'], default: 'NEW', required: true },
+  handledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  handledAt: { type: Date, default: null },
   submissionKey: { type: String, required: true, immutable: true, maxlength: 36 },
 }, { timestamps: true, collection: 'demoRequests', bufferCommands: false, strict: 'throw' });
 

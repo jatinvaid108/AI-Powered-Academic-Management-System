@@ -3,8 +3,8 @@ import mongoose from 'mongoose';
 const schema = new mongoose.Schema({
   schoolId: { type: mongoose.Schema.Types.ObjectId, ref: 'School', default: null },
   actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  action: { type: String, required: true, enum: ['SCHOOL_STATUS_CHANGED', 'ACCOUNT_CREATED', 'ACCOUNT_STATUS_CHANGED', 'ACCOUNT_ROLE_CHANGED', 'PASSWORD_CHANGED'] },
-  entityType: { type: String, required: true, enum: ['SCHOOL', 'USER'] },
+  action: { type: String, required: true, enum: ['SCHOOL_CREATED', 'SCHOOL_UPDATED', 'SCHOOL_STATUS_CHANGED', 'ACCOUNT_CREATED', 'ACCOUNT_STATUS_CHANGED', 'ACCOUNT_ROLE_CHANGED', 'ACTIVATION_ISSUED', 'ACTIVATION_REISSUED', 'DEMO_REQUEST_STATUS_CHANGED', 'PASSWORD_CHANGED'] },
+  entityType: { type: String, required: true, enum: ['SCHOOL', 'USER', 'DEMO_REQUEST'] },
   entityId: { type: mongoose.Schema.Types.ObjectId, required: true },
   occurredAt: { type: Date, required: true, default: Date.now },
   reason: { type: String, trim: true, maxlength: 500 },

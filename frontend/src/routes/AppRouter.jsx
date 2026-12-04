@@ -6,6 +6,7 @@ import { AppLayout } from '../layouts/AppLayout.jsx';
 import { LoginPage } from '../pages/auth/LoginPage.jsx';
 import { AccountLinkPage, AccountSettingsPage } from '../pages/auth/AccountPages.jsx';
 import { PlatformRoutes } from '../pages/platform/PlatformPages.jsx';
+import { SchoolRoutes } from '../pages/school/AcademicPages.jsx';
 import { SchoolAdminDashboard, WorkspacePlaceholder } from '../pages/app/DashboardPage.jsx';
 import { DemoConfirmationPage } from '../pages/public/DemoConfirmationPage.jsx';
 import { DemoRequestPage } from '../pages/public/DemoRequestPage.jsx';
@@ -101,7 +102,7 @@ export function AppRouter() {
         path="/admin/*"
         element={
           <Workspace roles={['SCHOOL_ADMIN']}>
-            <WorkspacePlaceholder />
+            <SchoolRoutes />
           </Workspace>
         }
       />

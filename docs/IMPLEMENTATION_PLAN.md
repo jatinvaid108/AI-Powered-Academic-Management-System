@@ -383,6 +383,21 @@ Files affected: frontend public/auth/platform pages; shared controls/layouts/nav
 
 Before committing, the owner should verify actual ignore/tracking/staging state locally. Ignore rules were inspected using file reads; no Git state is claimed. Suggested owner-run checks include `git check-ignore frontend/.env backend/.env frontend/.env.local backend/.env.production` and `git check-ignore frontend/.env.example backend/.env.example` (the latter should report no ignored files). Review tracked/staged files privately for secrets and generated outputs; share only sanitized results.
 
+## 9.6 F3 School Admin frontend handoff (2026-12-05)
+
+- [x] Implement the supported School Admin dashboard with actual school/session aggregates, attendance totals, administrative activity and functional quick actions. Remove static trends, specimen exams and unsupported live insight claims.
+- [x] Implement academic session listing/search/status/pagination, planned-session creation/editing and confirmed activation/closure; subjects and class/section management, subject relationships and archival; teacher assignments with class/subject responsibilities and effective start/end dates.
+- [x] Implement teacher listing/search/filter/pagination, provisioning, details/editing, confirmed account status transitions, activation reissue and assignment views. Unavailable email delivery is explicitly reported; raw tokens/passwords are never exposed.
+- [x] Implement student directories/search/status/session/class filtering/pagination, registration/details/editing/status, enrollment, transfer and preserved enrollment/roll/date/reason history. Students remain academic records without login accounts.
+- [x] Implement daily attendance scope/roster, draft/submit lifecycle, Present/Absent/unmarked counts, optimistic-version writes, locked-state handling, mandatory-reason corrections, date-range/class/student summaries and history review. Active-session history can reopen the register; closed-session row data is unavailable under the current backend roster contract and is not fabricated.
+- [x] Reuse shared controls, validation, API client, auth guards and synthetic transport; extend the Figma system from read-only inspection of approved student/detail/attendance frames. Add complete reference selectors, responsive tables and keyboard-accessible mobile navigation. F4 and F5 workflows remain deferred and visibly identified.
+- [x] Verify frontend lint, production build and formatting; 30 unit/component tests passed, including nine new F3 checks. Five Chromium smoke tests passed in 17.0 seconds: the existing three F2 checks plus consolidated F3 academic/student/teacher/assignment and attendance/mobile workflows. Inspect desktop assignment and mobile attendance screenshots. Synthetic browser tests block actual `/api` requests. No dependencies changed; audit was not repeated.
+- [ ] Owner-authorized secure live cookies/CSRF, index/transaction/concurrency and database-backed workflows, actual activation/recovery delivery and hosted proxy remain unverified. F6 comprehensive regression/accessibility/integration remains pending. Mock sessions/data reset on full reload. Closed-session row-level attendance requires a backend read contract before it can be added; no backend change was made.
+
+Files: new `frontend/src/pages/school/` workflow components/schemas/styles/tests, `services/schoolApi.js`, `mocks/schoolMock.js`, updated School Admin dashboard/router/navigation/shared mobile layout/mock dispatch, `e2e/f3.spec.js`, mock/default browser configurations, frontend README and this plan. No environment files, backend sources, dependencies, live records, Figma nodes, Git history/remotes or hosting settings were changed. The initially stopped F3 attempt retained no code; this continuation implements the authorized frontend scope.
+
+The owner retains Git staging/commit duties and should privately verify ignored/tracked/staged files before committing, as described in the preceding handoff. No Git state is claimed. Next proposed task is F4 Teacher frontend, only after owner authorization; it has not started.
+
 ## 10. First Codex task
 
 Suggested owner prompt (after placing this plan in `ClassWise/docs/` and the updated `AGENTS.md` at the root):

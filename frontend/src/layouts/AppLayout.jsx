@@ -1,5 +1,5 @@
 import { Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { BrandMark } from '../components/ui/BrandMark.jsx';
 import { IconButton } from '../components/ui/Button.jsx';
@@ -47,6 +47,33 @@ function NavContent({ onNavigate }) {
 export function AppLayout({ children }) {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const sidebarRef = useRef(null);
+  useEffect(() => {
+    if (!open || !window.matchMedia?.('(max-width: 767px)').matches) return;
+    const previous = document.activeElement;
+    const controls = () => [
+      ...sidebarRef.current.querySelectorAll('a[href], button:not(:disabled)'),
+    ];
+    controls()[0]?.focus();
+    const handleKey = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Tab') {
+        const items = controls();
+        if (event.shiftKey && document.activeElement === items[0]) {
+          event.preventDefault();
+          items.at(-1)?.focus();
+        } else if (!event.shiftKey && document.activeElement === items.at(-1)) {
+          event.preventDefault();
+          items[0]?.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [open]);
   const [logoutError, setLogoutError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const location = useLocation();
@@ -71,10 +98,20 @@ export function AppLayout({ children }) {
   return (
     <div className={styles.appShell}>
       <aside
+        ref={sidebarRef}
         className={`${styles.sidebar} ${open ? styles.sidebarOpen : ''}`}
         aria-label="Workspace navigation"
       >
         <div className={styles.sidebarTop}>
+          {open && (
+            <IconButton
+              className={styles.mobileMenu}
+              label="Close workspace navigation"
+              onClick={() => setOpen(false)}
+            >
+              <X size={20} />
+            </IconButton>
+          )}
           <BrandMark />
           <div className={styles.schoolIdentity}>
             <span>{user.schoolId ? 'DS' : 'CW'}</span>

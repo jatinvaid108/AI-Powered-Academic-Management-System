@@ -19,23 +19,23 @@ export const navigationByRole = {
         { label: 'Classes', to: '/admin/classes' },
         { label: 'Students', to: '/admin/students' },
         { label: 'Teachers', to: '/admin/teachers' },
+        { label: 'Academic sessions', to: '/admin/sessions' },
+        { label: 'Subjects', to: '/admin/subjects' },
+        { label: 'Teacher assignments', to: '/admin/assignments' },
       ],
     },
     {
       heading: 'ACADEMICS',
       items: [
         { label: 'Attendance', to: '/admin/attendance' },
-        { label: 'Examinations', to: '/admin/examinations' },
-        { label: 'Report Cards', to: '/admin/report-cards' },
-        { label: 'Analytics & AI', to: '/admin/analytics' },
+        { label: 'Examinations · F5', to: '/admin/examinations' },
+        { label: 'Report Cards · F5', to: '/admin/report-cards' },
+        { label: 'Analytics & AI · F5', to: '/admin/analytics' },
       ],
     },
     {
       heading: 'PREFERENCES',
-      items: [
-        { label: 'Settings', to: '/admin/settings' },
-        { label: 'Help & support', to: '/admin/help' },
-      ],
+      items: [{ label: 'Settings', to: '/admin/settings' }],
     },
   ],
   TEACHER: [

@@ -363,12 +363,13 @@
     left: 0;
     position: fixed;
     transform: translateX(-105%);
-    transition: transform 0.18s ease;
+    visibility: hidden;
     width: 248px;
     z-index: 12;
   }
   .sidebarOpen {
     transform: translateX(0);
+    visibility: visible;
   }
   .navOverlay {
     background: rgba(24, 35, 32, 0.25);

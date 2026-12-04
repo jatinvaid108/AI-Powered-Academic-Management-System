@@ -1,4 +1,5 @@
 import { ApiError } from '../services/apiClient.js';
+import { resetSchoolMock, schoolMock } from './schoolMock.js';
 import { addMockInquiry, mockFailure, platformMock, resetPlatformMock } from './platformMock.js';
 
 const mockUsers = {
@@ -69,6 +70,8 @@ function requireUser() {
 
 export async function mockRequest(path, options = {}) {
   const method = options.method || 'GET';
+  if (path.startsWith('/admin/') || path.startsWith('/attendance/'))
+    return delay(schoolMock(path, options, requireUser()));
   if (path === '/auth/me' && method === 'GET') return delay({ user: requireUser() });
   if (path === '/auth/login' && method === 'POST') {
     const email = options.body?.email?.toLowerCase();
@@ -153,4 +156,5 @@ export function resetMockSession() {
   passwords.clear();
   consumedTokens.clear();
   resetPlatformMock();
+  resetSchoolMock();
 }

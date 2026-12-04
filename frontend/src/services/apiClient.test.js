@@ -11,6 +11,23 @@ function jsonResponse(status, payload) {
 describe('apiRequest', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('reads the root-scoped CSRF cookie and sends its matching header on mutations', async () => {
+    document.cookie = 'cw_csrf=root-scoped-token; path=/';
+    const fetch = vi.fn().mockResolvedValue(jsonResponse(200, { saved: true }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(apiRequest('/demo-requests', { method: 'POST', body: { name: 'Synthetic' } })).resolves.toEqual({ saved: true });
+    const [, options] = fetch.mock.calls[0];
+    expect(options.headers.get('X-CSRF-Token')).toBe('root-scoped-token');
+    expect(options.credentials).toBe('include');
+    document.cookie = 'cw_csrf=; path=/; max-age=0';
+  });
+
+  it('confirms an API-path cookie is invisible to the frontend document at root', () => {
+    document.cookie = 'cw_csrf=api-scoped-token; path=/api';
+    expect(document.cookie).not.toContain('cw_csrf=api-scoped-token');
+    document.cookie = 'cw_csrf=; path=/api; max-age=0';
+  });
+
   it('adds cookie credentials and normalizes API errors', async () => {
     const fetch = vi
       .fn()
@@ -106,6 +123,19 @@ describe('apiRequest', () => {
     await expect(apiRequest('/auth/me')).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
     expect(expired).toHaveBeenCalledTimes(1);
     unsubscribe();
+  });
+
+  it('sends the root-scoped CSRF token during login-session restoration and retries /auth/me', async () => {
+    document.cookie = 'cw_csrf=session-csrf; path=/';
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(401, { error: { code: 'INVALID_SESSION' } }))
+      .mockResolvedValueOnce(jsonResponse(200, { user: { id: 'restored' } }))
+      .mockResolvedValueOnce(jsonResponse(200, { user: { id: 'restored' } }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(apiRequest('/auth/me')).resolves.toEqual({ user: { id: 'restored' } });
+    expect(fetch.mock.calls[1][1].headers.get('X-CSRF-Token')).toBe('session-csrf');
+    expect(fetch.mock.calls[1][1].credentials).toBe('include');
+    document.cookie = 'cw_csrf=; path=/; max-age=0';
   });
 
   it('keeps a server failure after successful refresh and does not retry wrong passwords', async () => {

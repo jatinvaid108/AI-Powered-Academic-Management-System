@@ -19,6 +19,12 @@ The Classwise frontend is a React 19/Vite 8 single-page application for the thre
 
 The development proxy forwards `/api` to `http://localhost:5000`; start the backend independently when testing real integration. Keep `VITE_ENABLE_MOCK_API=false` for real backend work. For an isolated synthetic visual/auth walkthrough only, set it to `true` in a local development `.env`; use `admin@classwise.invalid` and `DemoPassword!1`.
 
+### Verify live local CSRF handling
+
+Start the existing backend and frontend dev servers with `EMAIL_PROVIDER` and database settings left in their private environment files. Sign in through `http://localhost:5173`, then inspect browser Application → Cookies for the current host: `cw_csrf` should have `Path=/`, `SameSite=Strict`, and should not be HttpOnly; `cw_access` remains HttpOnly at `/api`, and `cw_refresh` remains HttpOnly at `/api/auth`. Check cookie attributes only; do not copy or print cookie values.
+
+Reload the app and confirm `/api/auth/me` restores the session. After the 15-minute access cookie expires, reload again and confirm `/api/auth/refresh` succeeds and `/api/auth/me` retries successfully. For an authenticated write, use an owner-approved isolated local/test database and synthetic records, then confirm the Network panel shows a matching `X-CSRF-Token` request header and no `CSRF_FAILED`; do not use a real school record for this check. The automated backend tests continue to verify that missing or mismatched headers are rejected.
+
 ## Commands
 
 | Command | Purpose |

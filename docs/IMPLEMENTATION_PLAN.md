@@ -398,6 +398,26 @@ Files: new `frontend/src/pages/school/` workflow components/schemas/styles/tests
 
 The owner retains Git staging/commit duties and should privately verify ignored/tracked/staged files before committing, as described in the preceding handoff. No Git state is claimed. Next proposed task is F4 Teacher frontend, only after owner authorization; it has not started.
 
+## 9.7 Local SMTP email integration (2026-12-05)
+
+- [x] Add Nodemailer as a backend production dependency and implement provider-independent activation/recovery delivery for `disabled`, `mock` and SMTP modes. Local Gmail SMTP configuration remains owner-private; no live SMTP request was made.
+- [x] Deliver School Admin/Teacher activation and reissue invitations, forgot-password and password-reset messages through the adapter. Preserve existing token digests, expiry, single-use rules and generic recovery acknowledgement. Link URLs use validated `APP_ORIGIN` with `/activate` and `/reset-password` routes.
+- [x] Add branded HTML/plain-text templates, conditional SMTP config validation, bounded transport timeouts, non-disclosing failed-delivery outcomes, focused template/config/delivery tests and owner-run connection/test-mail instructions.
+- [x] Backend lint passed; backend tests passed (84 passed, 1 existing todo); `npm audit --omit=dev --audit-level=high` reported zero vulnerabilities. No SMTP message, live database mutation, deployment or credential read was performed.
+- [ ] Owner may separately run the documented SMTP connectivity check and, after explicitly authorizing a real message, a synthetic email test. Gmail API replacement is a pre-Render task. F4 has not started.
+
+Files: `backend/src/modules/auth/emailDelivery.js`, `emailTemplates.js`, environment validation, backend startup wiring, `.env.example`, package manifest/lockfile, focused config/delivery tests, backend README, deployment settings reference and this handoff. Suggested owner commit: `feat(backend): add local SMTP transactional email delivery`.
+
+## 9.8 CSRF integration correction (2026-12-05)
+
+- [x] Root cause confirmed: backend set the readable `cw_csrf` cookie with `Path=/api`, but the frontend is served at `/` and reads the cookie via `document.cookie`. Browser path scoping hid the cookie from the frontend, so its shared client omitted `X-CSRF-Token` while the cookie itself was sent on `/api` requests. The mock cookie already used `/` and the mock did not enforce CSRF, so synthetic workflows masked the mismatch.
+- [x] Scope only `cw_csrf` to `/` on issue and clear; access and refresh cookie path restrictions, SameSite/Secure/HttpOnly flags, exact Origin check, session logic and server double-submit validation remain intact. Public demo inquiry remains unauthenticated and relies on its existing abuse/idempotency controls.
+- [x] Add frontend/browser-path and shared-client header tests, session-restoration/refresh header coverage, backend cookie-path assertions, successful protected mutation, and missing/mismatched-CSRF rejection tests.
+- [x] Backend lint passed; backend regression passed (85 passed, 1 existing todo). Frontend lint, regression (33 passed) and production build passed. Existing React `act(...)` warnings appeared in two pre-existing tests; they did not fail the suite.
+- [ ] Owner-run local browser verification against the actual backend remains pending. Procedure is in `frontend/README.md`; use an approved isolated local/test database and synthetic records for a protected write. No private environment file was read, no live database mutation or email was made, and no F4 work has started.
+
+Files: backend auth cookie serializer/tests, frontend centralized API client regression tests, frontend README local verification procedure and this handoff. Suggested owner commit: `fix(auth): expose CSRF cookie to frontend root`.
+
 ## 10. First Codex task
 
 Suggested owner prompt (after placing this plan in `ClassWise/docs/` and the updated `AGENTS.md` at the root):

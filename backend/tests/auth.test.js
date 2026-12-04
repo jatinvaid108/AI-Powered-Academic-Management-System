@@ -100,6 +100,7 @@ describe('authentication APIs', () => {
     expect(response.headers['set-cookie'].find((cookie) => cookie.startsWith('cw_access='))).toContain('HttpOnly');
     expect(response.headers['set-cookie'].find((cookie) => cookie.startsWith('cw_refresh='))).toContain('Path=/api/auth');
     expect(response.headers['set-cookie'].find((cookie) => cookie.startsWith('cw_csrf='))).not.toContain('HttpOnly');
+    expect(response.headers['set-cookie'].find((cookie) => cookie.startsWith('cw_csrf='))).toContain('Path=/;');
   });
   it('uses identical failures for unknown, bad-password, disabled and suspended accounts', async () => {
     const repository = createRepository();
@@ -120,6 +121,17 @@ describe('authentication APIs', () => {
     expect((await agent.post('/api/auth/refresh').set('Origin', 'https://evil.invalid').set('x-csrf-token', csrf(login))).status).toBe(403);
     expect((await agent.post('/api/auth/refresh').set('Origin', origin).set('x-csrf-token', 'wrong')).status).toBe(403);
   });
+  it('rejects missing or mismatched CSRF headers on authenticated writes', async () => {
+    const repository = createRepository(); await repository.addUser({ id: 'teacher', email: 'teacher@example.invalid' });
+    const app = testApp(repository); const agent = request.agent(app);
+    const login = await agent.post('/api/auth/login').set('Origin', origin).send({ email: 'teacher@example.invalid', password: 'secure test password' });
+    const missing = await agent.post('/api/auth/change-password').set('Origin', origin).send({});
+    const invalid = await agent.post('/api/auth/change-password').set('Origin', origin).set('x-csrf-token', 'wrong').send({});
+    expect(missing.status).toBe(403); expect(missing.body.error.code).toBe('CSRF_FAILED');
+    expect(invalid.status).toBe(403); expect(invalid.body.error.code).toBe('CSRF_FAILED');
+    const valid = await agent.post('/api/auth/change-password').set('Origin', origin).set('x-csrf-token', csrf(login)).send({ currentPassword: 'secure test password', newPassword: 'another secure password' });
+    expect(valid.status).toBe(200);
+  });
   it('rotates refresh tokens once and revokes the family when an old token is reused concurrently', async () => {
     const repository = createRepository(); await repository.addUser({ id: 'teacher', email: 'teacher@example.invalid' });
     const app = testApp(repository);
@@ -130,6 +142,7 @@ describe('authentication APIs', () => {
     const second = request(app).post('/api/auth/refresh').set('Cookie', cookies).set('Origin', origin).set('x-csrf-token', csrfToken);
     const [a, b] = await Promise.all([first, second]);
     expect([a.status, b.status].sort()).toEqual([200, 401]);
+    expect(a.headers['set-cookie'].find((cookie) => cookie.startsWith('cw_csrf='))).toContain('Path=/;');
     expect([...repository.tokens.values()].some((token) => token.purpose === 'REFRESH' && token.consumedAt)).toBe(true);
     expect([...repository.sessions.values()].some((session) => session.revokedReason === 'REFRESH_REUSE')).toBe(true);
   });
@@ -143,7 +156,9 @@ describe('authentication APIs', () => {
     const second = await agent.post('/api/auth/login').set('Origin', origin).send({ email: 'teacher@example.invalid', password: 'secure test password' });
     expect((await agent.post('/api/auth/logout').set('Origin', origin).set('x-csrf-token', 'wrong')).status).toBe(403);
     expect((await agent.get('/api/auth/me')).status).toBe(200);
-    expect((await agent.post('/api/auth/logout').set('Origin', origin).set('x-csrf-token', csrf(second))).status).toBe(204);
+    const logout = await agent.post('/api/auth/logout').set('Origin', origin).set('x-csrf-token', csrf(second));
+    expect(logout.status).toBe(204);
+    expect(logout.headers['set-cookie'].find((cookie) => cookie.startsWith('cw_csrf='))).toContain('Path=/;');
     expect((await agent.get('/api/auth/me')).status).toBe(401);
   });
   it('keeps reset enumeration-safe and consumes reset and activation tokens only once', async () => {
@@ -151,6 +166,7 @@ describe('authentication APIs', () => {
     const deliveries = []; const app = testApp(repository, { async sendPasswordReset(message) { deliveries.push(message); return { delivered: false, mode: 'test' }; } });
     const known = await request(app).post('/api/auth/forgot-password').set('Origin', origin).send({ email: user.email });
     const unknown = await request(app).post('/api/auth/forgot-password').set('Origin', origin).send({ email: 'none@example.invalid' });
+    expect(known.status).toBe(202); expect(unknown.status).toBe(202);
     expect(known.body).toEqual(unknown.body); expect(deliveries).toHaveLength(1);
     const reset = await request(app).post('/api/auth/reset-password').set('Origin', origin).send({ token: deliveries[0].token, password: 'replacement password' });
     expect(reset.status).toBe(200);

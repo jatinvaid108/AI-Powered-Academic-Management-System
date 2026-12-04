@@ -16,4 +16,12 @@ describe('configuration', () => {
     expect(loadConfig({ ...valid, AI_INSIGHT_POLICY_JSON: '{"version":"synthetic-v1","rules":{"attendanceRateBelow":75,"minimumMarkedDays":10}}' }).AI_INSIGHT_POLICY_JSON).toMatchObject({ version: 'synthetic-v1' });
     expect(() => loadConfig({ ...valid, AI_INSIGHT_POLICY_JSON: '{"rules":{}}' })).toThrow('AI_INSIGHT_POLICY_JSON');
   });
+  it('requires complete SMTP settings only when SMTP delivery is selected', () => {
+    expect(loadConfig({ ...valid, EMAIL_PROVIDER: 'disabled' }).EMAIL_PROVIDER).toBe('disabled');
+    expect(loadConfig({ ...valid, EMAIL_PROVIDER: 'mock' }).EMAIL_PROVIDER).toBe('mock');
+    expect(() => loadConfig({ ...valid, EMAIL_PROVIDER: 'smtp' })).toThrow('SMTP_HOST');
+    const smtp = loadConfig({ ...valid, EMAIL_PROVIDER: 'smtp', SMTP_HOST: 'smtp.gmail.com', SMTP_PORT: '465', SMTP_SECURE: 'true', SMTP_USER: 'private@example.com', SMTP_PASS: 'private', EMAIL_FROM_NAME: 'Classwise', EMAIL_FROM_ADDRESS: 'private@example.com' });
+    expect(smtp).toMatchObject({ EMAIL_PROVIDER: 'smtp', SMTP_PORT: 465, SMTP_SECURE: true });
+    try { loadConfig({ ...valid, EMAIL_PROVIDER: 'smtp', SMTP_HOST: 'smtp.gmail.com', SMTP_PORT: '465', SMTP_SECURE: 'true', SMTP_USER: '', SMTP_PASS: '', EMAIL_FROM_NAME: 'Classwise', EMAIL_FROM_ADDRESS: 'bad' }); } catch (error) { expect(error.message).not.toContain('private'); }
+  });
 });

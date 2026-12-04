@@ -21,8 +21,11 @@ import { createReportCardRouter } from './modules/reportCards/reportCard.routes.
 import { reportCardRepository } from './modules/reportCards/reportCard.repository.js';
 import { createAnalyticsRouter } from './modules/analytics/analytics.routes.js';
 import { analyticsRepository } from './modules/analytics/analytics.repository.js';
+import { createInsightsRouter } from './modules/insights/insights.routes.js';
+import { createInsightsRepository } from './modules/insights/insights.repository.js';
+import { createAiProvider } from './modules/insights/aiProvider.adapter.js';
 
-export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false, platformRepo = platformRepository, adminRepo = adminRepository, teacherRepo = teacherRepository, attendanceRepo = attendanceRepository, examinationRepo = examinationRepository, reportCardRepo = reportCardRepository, analyticsRepo = analyticsRepository, attendanceAuthorizer, activationDelivery }) {
+export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false, platformRepo = platformRepository, adminRepo = adminRepository, teacherRepo = teacherRepository, attendanceRepo = attendanceRepository, examinationRepo = examinationRepository, reportCardRepo = reportCardRepository, analyticsRepo = analyticsRepository, insightsRepo, insightPolicy = null, aiProvider, aiConfig = {}, attendanceAuthorizer, activationDelivery }) {
   const app = express();
   app.disable('x-powered-by');
   // Trust proxy remains disabled until actual forwarding infrastructure is verified.
@@ -47,6 +50,7 @@ export function createApp({ origin, logger, isDatabaseReady, demoRequestReposito
   if (authService) app.use('/api/examinations', createExaminationRouter({ authService, repository: examinationRepo, origin }));
   if (authService) app.use('/api/report-cards', createReportCardRouter({ authService, repository: reportCardRepo, origin }));
   if (authService) app.use('/api/analytics', createAnalyticsRouter({ authService, repository: analyticsRepo }));
+  if (authService) app.use('/api/insights', createInsightsRouter({ authService, repository: insightsRepo ?? createInsightsRepository({ analyticsRepository: analyticsRepo, aiProvider: aiProvider ?? createAiProvider(aiConfig), policy: insightPolicy }), origin, generationLimit: aiConfig.generationLimit ?? 10 }));
 
   app.use(notFound);
   app.use(errorHandler(logger));

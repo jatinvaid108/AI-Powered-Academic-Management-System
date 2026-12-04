@@ -66,6 +66,18 @@ The `reportCards` model stores only versioned immutable issued snapshots, with t
 
 ## Code organization
 
+## B9 AI academic insights and personalized remarks backend
+
+`/api/insights` adds authorized, reviewable academic observations and remarks without changing the existing attendance, marks, result or official-report workflows. It reuses the scoped analytics result plus recorded attendance rows to calculate attendance rates, consecutive recorded absences and comparable examination changes. Missing records are never converted to absence or zero.
+
+`academicInsights` persists only bounded indicators, source revisions, rule/prompt/provider provenance and review state. It has tenant/session list, student-history and tenant/fingerprint indexes in the controlled offline index plan. The fingerprint prevents duplicate requests for unchanged evidence. On review, changed source evidence causes AI/rule content to be marked stale rather than approved. Audit events record generation, approval and discard without raw provider payloads.
+
+Insight rules have no default threshold. A future owner-approved server policy can be supplied through the validated server-only `AI_INSIGHT_POLICY_JSON` configuration, with a version and bounded rules such as minimum marked days or comparison count, before `POST /api/insights/generate` activates observations. Until then it returns `409 INSIGHT_POLICY_REQUIRED`; manual staff remarks remain available. No prediction, classification, grade, promotion, discipline, diagnosis or automated decision is implemented.
+
+`AI_PROVIDER=disabled` is the default and causes no external call or fabricated AI text. `AI_PROVIDER=mock` is explicitly labelled development/test behavior; it has no network, database or tool access. No external provider SDK or API key is supported. `AI_TIMEOUT_MS`, `AI_MAX_OUTPUT_CHARS` and `AI_GENERATION_LIMIT_PER_MINUTE` bound adapter/HTTP work; their defaults are in `.env.example`. Provider inputs contain only de-identified allowlisted aggregate indicators, never names, admission numbers, school/student IDs, raw records, secrets or user text. Generated text is bounded and screened as untrusted.
+
+School Admins have own-school scope. Class teachers require an effective class assignment; subject teachers need an effective requested subject assignment and cannot view attendance-only or complete-class material. Reads and writes derive the school from the active session, require normal auth/account protections, and writes also require exact Origin + CSRF. Approved remarks are only attached to a derived draft report. Existing official issue remains `ACADEMIC_POLICY_REQUIRED`, so no unreviewed or mutable insight can enter an issued snapshot.
+
 `src/config/` owns configuration, database connection helpers and logger setup; `src/app.js` composes Express middleware and routes; `src/server.js` starts the process, initializes the connection and handles shutdown. Shared request logging, not-found and error handling live in `src/middleware/`. As features are approved, place their routes, controllers, services, models and validation schemas together in feature folders under `src/modules/`. Add `src/integrations/` for external service adapters when required. These directories are not created until they contain actual code.
 
 ## B3 authentication and authorization

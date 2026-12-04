@@ -91,6 +91,16 @@ School creation requires the unique `schools.schoolCode` index and account provi
 
 Analytics derives from authoritative attendance, examination and mark records. It has no external AI provider, no saved AI insight collection, no fabricated thresholds and no external student-data transfer.
 
+## AI insights and remarks (B9 backend)
+
+`/api/insights` requires an active School Admin or Teacher session and sets `Cache-Control: private, no-store`. Tenant identity is always derived from the authenticated account. Super Admins are denied. All writes additionally require the exact configured Origin and valid CSRF token; `POST /generate` has a tighter in-process per-minute limit.
+
+- `GET /insights` lists bounded, tenant-scoped insight records with optional session, class, student, subject, kind and review-status filters. `GET /insights/:id` rechecks the same scope. School Admin sees own-school records; class teachers see their assigned class; subject teachers only see an assigned subject's records, never attendance-only or complete-class evidence.
+- `POST /insights/generate` accepts `{sessionId,classId,studentId,subjectId?,fromDate?,toDate?}`. It derives attendance and performance only from the existing scoped analytics/attendance records. No policy means `409 INSIGHT_POLICY_REQUIRED`; only a server-side, schema-validated `AI_INSIGHT_POLICY_JSON` may activate approved thresholds. No supported observation returns `NO_SUPPORTED_OBSERVATIONS`. Missing attendance rows and incomplete marks remain unavailable, never become absence or zero. Duplicate current evidence returns the existing deterministic-fingerprint record.
+- `POST /insights/manual-remarks` accepts the same scope plus bounded `text`, creating a human-authored draft. `PATCH /insights/:id/review` accepts `{action:"APPROVE"|"DISCARD",text?}`. Approval is an explicit human operation. A changed deterministic evidence fingerprint makes an AI/rule draft `STALE` and returns `409 INSIGHT_STALE`; it cannot be approved. Approved manual or AI remarks may appear in a future report-card *draft* only. B8 official issue remains blocked with `ACADEMIC_POLICY_REQUIRED`, and issued snapshots remain immutable.
+
+Only allowlisted, de-identified numeric indicators enter the provider adapter. Names, admission IDs, school/student IDs, raw records, credentials and prompt text do not. `AI_PROVIDER=disabled` stores deterministic rule observations without fabricated provider text; explicitly labelled `mock` is local/test-only and makes no network call. External providers are deliberately unsupported until a provider/privacy decision is approved. Provider failures, timeouts or invalid output surface a safe `502`/`503` response and do not affect attendance, marks, reports or manual remarks.
+
 ## GET /api/health
 
 Public readiness check. Returns `200` with `{"status":"ready"}` when Mongoose reports an active connection, or `503` with `{"status":"unavailable"}` otherwise. Responses use `Cache-Control: no-store`. It does not test AI, email, or expose database details. The server starts listening only after its initial database connection succeeds.

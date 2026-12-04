@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { loadInsightPolicy } from '../modules/insights/insightPolicy.js';
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
@@ -19,15 +20,17 @@ const schema = z.object({
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
   EMAIL_DELIVERY_MODE: z.enum(['disabled', 'mock']).default('disabled'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  AI_PROVIDER: z.string().default('disabled'),
+  AI_PROVIDER: z.enum(['disabled', 'mock']).default('disabled'),
   AI_MODEL: z.string().optional(),
   AI_API_KEY: z.string().optional(),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(250).max(10_000).default(2500),
+  AI_MAX_OUTPUT_CHARS: z.coerce.number().int().min(80).max(1000).default(500),
+  AI_GENERATION_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(60).default(10),
+  AI_INSIGHT_POLICY_JSON: z.string().max(2000).optional().transform((value, context) => {
+    try { return loadInsightPolicy(value); } catch (error) { context.addIssue({ code: 'custom', message: error.message }); return z.NEVER; }
+  }),
 }).superRefine((value, context) => {
-  if (!['disabled', 'mock'].includes(value.AI_PROVIDER)) {
-    for (const field of ['AI_MODEL', 'AI_API_KEY']) {
-      if (!value[field]) context.addIssue({ code: 'custom', path: [field], message: 'Required when AI is enabled' });
-    }
-  }
+  if (value.AI_PROVIDER === 'mock' && value.AI_API_KEY) context.addIssue({ code: 'custom', path: ['AI_API_KEY'], message: 'Mock mode does not use an API key' });
 });
 
 export function loadConfig(env = process.env) {

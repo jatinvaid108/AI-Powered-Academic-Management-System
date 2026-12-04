@@ -12,6 +12,7 @@ import { calculateResult } from '../examinations/resultCalculation.service.js';
 import { hasClassTeacherAssignment } from '../academic/teacherAssignment.authorization.js';
 import { AuditEvent } from '../audit/auditEvent.model.js';
 import { ReportCard } from './reportCard.model.js';
+import { AcademicInsight } from '../insights/academicInsight.model.js';
 
 const same = (left, right) => String(left) === String(right);
 const conflict = (code) => ({ code });
@@ -42,12 +43,13 @@ async function buildDraft({ schoolId, auth, examId, classId, studentId }) {
   if (!session || subjects.length !== config.subjects.length) return conflict('INVALID_ACADEMIC_CONTEXT');
   const subjectNames = new Map(subjects.map((subject) => [String(subject._id), subject.name]));
   const result = calculateResult({ config, marks, studentId });
+  const approvedRemark = await AcademicInsight.findOne({ schoolId, sessionId: exam.sessionId, classId, studentId, kind: 'REMARK', status: 'APPROVED' }).sort({ reviewedAt: -1, _id: -1 }).lean();
   return {
     school: { id: String(school._id), name: school.name }, student: { id: String(student._id), name: student.name, admissionId: student.admissionId, rollNumber: enrollment.rollNumber ?? null },
     session: { id: String(session._id), name: session.name }, class: { id: String(academicClass._id), grade: academicClass.grade, section: academicClass.section },
     examination: { id: String(exam._id), name: exam.name, status: exam.status, resultRevision: exam.resultRevision }, enrollmentId: String(enrollment._id),
     subjects: result.subjects.map((subject) => ({ ...subject, subjectName: subjectNames.get(String(subject.subjectId)) ?? 'Unknown subject' })),
-    totals: result.totals, complete: result.complete, grade: null, passStatus: null, attendance: attendanceSummary, remark: null,
+    totals: result.totals, complete: result.complete, grade: null, passStatus: null, attendance: attendanceSummary, remark: approvedRemark ? { text: approvedRemark.reviewedText ?? approvedRemark.draftText, reviewedBy: String(approvedRemark.reviewedBy), reviewedAt: approvedRemark.reviewedAt, sourceInsightId: String(approvedRemark._id), source: approvedRemark.source } : null,
   };
 }
 

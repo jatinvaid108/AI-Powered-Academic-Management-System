@@ -10,6 +10,7 @@ import { AuthToken } from '../auth/authToken.model.js';
 import { AuthSession } from '../auth/authSession.model.js';
 import { AuditEvent } from '../audit/auditEvent.model.js';
 import { key } from './admin.validation.js';
+import { attendanceRepository } from '../attendance/attendance.repository.js';
 
 function regex(value) { return new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'); }
 function publicUser(user) { const value = { ...user }; delete value.passwordHash; delete value.authVersion; return value; }
@@ -55,8 +56,10 @@ export const adminRepository = {
       AuditEvent.find({ schoolId, action: { $in: ['SESSION_CREATED', 'SESSION_STATUS_CHANGED', 'CLASS_CREATED', 'CLASS_UPDATED', 'SUBJECT_CREATED', 'SUBJECT_UPDATED', 'ACCOUNT_CREATED', 'ACCOUNT_STATUS_CHANGED', 'ASSIGNMENT_CREATED', 'ASSIGNMENT_ENDED', 'STUDENT_CREATED', 'STUDENT_UPDATED', 'ENROLLMENT_CREATED', 'ENROLLMENT_TRANSFERRED'] } }, { action: 1, entityType: 1, entityId: 1, occurredAt: 1, actorId: 1 }).sort({ occurredAt: -1, _id: -1 }).limit(10).lean(),
     ]);
     const classes = session ? await AcademicClass.countDocuments({ schoolId, sessionId: session._id, status: 'ACTIVE' }) : 0;
+    const today = new Date().toISOString().slice(0, 10);
+    const attendance = session ? await attendanceRepository.summary({ schoolId, filters: { sessionId: session._id, fromDate: today, toDate: today } }) : { present: 0, absent: 0, marked: 0, missing: 0, attendanceRate: null, registers: 0 };
     const count = (items, status) => items.find((item) => item._id === status)?.count ?? 0;
-    return { activeSession: session, students: { ACTIVE: count(studentStates, 'ACTIVE'), INACTIVE: count(studentStates, 'INACTIVE'), total: studentStates.reduce((sum, item) => sum + item.count, 0) }, teachers: { INVITED: count(teacherStates, 'INVITED'), ACTIVE: count(teacherStates, 'ACTIVE'), DISABLED: count(teacherStates, 'DISABLED'), total: teacherStates.reduce((sum, item) => sum + item.count, 0) }, classes: { ACTIVE: classes }, recentActivity };
+    return { activeSession: session, students: { ACTIVE: count(studentStates, 'ACTIVE'), INACTIVE: count(studentStates, 'INACTIVE'), total: studentStates.reduce((sum, item) => sum + item.count, 0) }, teachers: { INVITED: count(teacherStates, 'INVITED'), ACTIVE: count(teacherStates, 'ACTIVE'), DISABLED: count(teacherStates, 'DISABLED'), total: teacherStates.reduce((sum, item) => sum + item.count, 0) }, classes: { ACTIVE: classes }, attendance, recentActivity };
   },
   async listSessions(schoolId, { page, limit, search, status }) {
     const filter = { schoolId, ...(status ? { status } : {}) }; if (search) filter.name = regex(search);

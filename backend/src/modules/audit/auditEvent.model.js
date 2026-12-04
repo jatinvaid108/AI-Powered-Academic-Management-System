@@ -3,11 +3,12 @@ import mongoose from 'mongoose';
 const schema = new mongoose.Schema({
   schoolId: { type: mongoose.Schema.Types.ObjectId, ref: 'School', default: null },
   actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  action: { type: String, required: true, enum: ['SCHOOL_CREATED', 'SCHOOL_UPDATED', 'SCHOOL_STATUS_CHANGED', 'ACCOUNT_CREATED', 'ACCOUNT_UPDATED', 'ACCOUNT_STATUS_CHANGED', 'ACCOUNT_ROLE_CHANGED', 'ACTIVATION_ISSUED', 'ACTIVATION_REISSUED', 'DEMO_REQUEST_STATUS_CHANGED', 'PASSWORD_CHANGED', 'SESSION_CREATED', 'SESSION_UPDATED', 'SESSION_STATUS_CHANGED', 'CLASS_CREATED', 'CLASS_UPDATED', 'SUBJECT_CREATED', 'SUBJECT_UPDATED', 'ASSIGNMENT_CREATED', 'ASSIGNMENT_ENDED', 'STUDENT_CREATED', 'STUDENT_UPDATED', 'ENROLLMENT_CREATED', 'ENROLLMENT_TRANSFERRED'] },
-  entityType: { type: String, required: true, enum: ['SCHOOL', 'USER', 'DEMO_REQUEST', 'ACADEMIC_SESSION', 'CLASS', 'SUBJECT', 'TEACHER_ASSIGNMENT', 'STUDENT', 'ENROLLMENT'] },
+  action: { type: String, required: true, enum: ['SCHOOL_CREATED', 'SCHOOL_UPDATED', 'SCHOOL_STATUS_CHANGED', 'ACCOUNT_CREATED', 'ACCOUNT_UPDATED', 'ACCOUNT_STATUS_CHANGED', 'ACCOUNT_ROLE_CHANGED', 'ACTIVATION_ISSUED', 'ACTIVATION_REISSUED', 'DEMO_REQUEST_STATUS_CHANGED', 'PASSWORD_CHANGED', 'SESSION_CREATED', 'SESSION_UPDATED', 'SESSION_STATUS_CHANGED', 'CLASS_CREATED', 'CLASS_UPDATED', 'SUBJECT_CREATED', 'SUBJECT_UPDATED', 'ASSIGNMENT_CREATED', 'ASSIGNMENT_ENDED', 'STUDENT_CREATED', 'STUDENT_UPDATED', 'ENROLLMENT_CREATED', 'ENROLLMENT_TRANSFERRED', 'ATTENDANCE_DRAFT_SAVED', 'ATTENDANCE_SUBMITTED', 'ATTENDANCE_CORRECTED'] },
+  entityType: { type: String, required: true, enum: ['SCHOOL', 'USER', 'DEMO_REQUEST', 'ACADEMIC_SESSION', 'CLASS', 'SUBJECT', 'TEACHER_ASSIGNMENT', 'STUDENT', 'ENROLLMENT', 'ATTENDANCE_REGISTER'] },
   entityId: { type: mongoose.Schema.Types.ObjectId, required: true },
   occurredAt: { type: Date, required: true, default: Date.now },
   reason: { type: String, trim: true, maxlength: 500 },
+  changes: { type: [{ studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true }, beforeStatus: { type: String, enum: ['PRESENT', 'ABSENT'], required: true }, afterStatus: { type: String, enum: ['PRESENT', 'ABSENT'], required: true } }], default: undefined },
   requestId: { type: String, maxlength: 100 },
 }, { collection: 'auditEvents', strict: 'throw', bufferCommands: false });
 schema.index({ schoolId: 1, occurredAt: -1 });

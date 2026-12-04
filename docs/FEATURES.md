@@ -157,6 +157,8 @@ Manage the minimum reference data needed for academic records: academic session/
 
 **Proposed default:** prevent removal of academic records referenced by existing attendance/results; prefer archive/deactivate where appropriate. Class and subject naming, uniqueness, promotion policy and session rollover rules are open. No automated timetable, syllabus, homework or course management.
 
+**Confirmed MVP decision:** each school can have one active academic session at a time. Planned future and closed historical sessions may coexist; the active-session transition is enforced by the tenant-scoped database index.
+
 ### F07 — Staff-side student records (minimal MVP)
 
 School Admin can register students, list/search/filter by class, admission identifier and status, edit basic profile information, assign enrollment and deactivate records while retaining history. Start with name, admission identifier, class/section, roll number if needed, enrollment status/date and academic session. Do not add sensitive demographic, medical, financial or family information without an approved need.

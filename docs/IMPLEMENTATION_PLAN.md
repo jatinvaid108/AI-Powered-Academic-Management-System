@@ -56,8 +56,8 @@ At each phase handoff, report files changed, actual non-Git checks, outstanding 
 | 3 | Authentication and security | 1 | Backend B3 implemented and isolated tests verified; frontend/live DB pending |
 | 4 | Super Admin | 2 demo inbox, 3 | Not started |
 | 5 | School Admin academic setup | 4 | Backend implemented; frontend and live verification pending |
-| 6 | Teacher workspace | 5 | Not started |
-| 7 | Attendance | 5, 6 | Not started |
+| 6 | Teacher workspace | 5 | Backend implemented; frontend and live verification pending |
+| 7 | Attendance | 5, 6 | Backend implemented; frontend and live verification pending |
 | 8 | Examinations, marks and results | 5, 6 | Not started |
 | 9 | Report cards | 8, 7 for attendance summary | Not started |
 | 10 | Analytics and AI | 7, 8, 9 for reviewed report remarks | Not started |
@@ -149,7 +149,7 @@ B4 backend implementation is complete with isolated HTTP/model tests: Super Admi
 
 **Dependencies:** Phase 5; confirm class/subject access matrix and report authorization before exposing complete academic records.
 
-- [ ] Implement authorized teacher overview, assignment list, class roster and student detail read operations (proposed `/api/teacher/classes`, `/api/teacher/classes/:classId/students`, `/api/teacher/students/:studentId`); scope by school, session, assignment and relevant dates. Enforce access on direct IDs, search, aggregation and nested data.
+- [x] 2026-12-04: Implemented backend teacher overview, assignment-derived class list, class roster, scoped student directory and student-detail reads under `/api/teacher`. Queries derive school/teacher identity from the authenticated session and enforce effective-date assignment scope on direct IDs, search and nested roster access. Attendance fields are backed by attendance records only; marks/results/reports are intentionally absent.
 - [ ] Build derived Teacher Dashboard, My Classes, class details/roster, assigned-student directory and individual student details. Reuse admin shell/table/detail patterns with role-appropriate navigation.
 - [ ] Show enrollment and available permitted academic summaries; later phases integrate real attendance, marks, reports and AI. Do not fabricate grades or enabled buttons for missing workflows. Link student details and class roster to the same eventual academic data sources.
 - [ ] Test class teacher vs subject teacher, unassigned class, another school, revoked assignment and inactive account; check roster consistency and role redirects. No separate teacher-owned student copies.
@@ -160,8 +160,8 @@ B4 backend implementation is complete with isolated HTTP/model tests: Super Admi
 
 **Dependencies:** Phases 5–6; confirm school date/timezone, eligibility, statuses, submit/lock/correction policy and denominator. Present/Absent with unmarked distinct is the baseline; additional states need approval.
 
-- [ ] Implement `attendanceRegisters` and `attendanceRecords`, tenant/session/class/date uniqueness, eligible historical roster and authorized attendance-responsible assignments. Proposed operations: load register, save draft, submit, correct, list/history and aggregate under `/api/attendance`.
-- [ ] Implement validated bulk/individual marking, counts, missing-vs-absent distinction, duplicate prevention, transactional submission and audited corrections according to policy. Calculate attendance deterministically from valid denominator; handle no data separately from zero.
+- [x] 2026-12-04: Implemented backend `attendanceRegisters` and `attendanceRecords`, controlled indexes, date-valid historical enrollment rosters, class-teacher attendance authorization, draft/bulk save, complete submit, School Admin correction, register history and deterministic summaries under `/api/attendance`.
+- [x] 2026-12-04: Present/Absent are the only implemented statuses; missing records remain unmarked. Drafts permit partial entry; submission requires every eligible enrollment. Submitted/locked registers reject ordinary edits. As a reversible recommended default pending policy approval, only a School Admin may correct a submitted/locked record, with a bounded reason and old/new audit evidence. Future dates and non-active/out-of-bound session dates are rejected.
 - [ ] Implement School Admin Attendance Management (`35:669`), derived teacher marking/history screens and student attendance detail. Integrate dashboard trends/KPIs using actual aggregates.
 - [ ] Test duplicate register/record races, missing input, invalid dates, inactive/noneligible enrollment, correction permissions, submitted/locked states, concurrent changes and cross-school or unassigned teacher access.
 

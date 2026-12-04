@@ -10,7 +10,9 @@ import { Subject } from '../modules/academic/subject.model.js';
 import { TeacherAssignment } from '../modules/academic/teacherAssignment.model.js';
 import { Student } from '../modules/students/student.model.js';
 import { Enrollment } from '../modules/students/enrollment.model.js';
+import { AttendanceRegister } from '../modules/attendance/attendanceRegister.model.js';
+import { AttendanceRecord } from '../modules/attendance/attendanceRecord.model.js';
 
 export function indexPlan() {
-  return [DemoRequest, School, User, AuthToken, AuthSession, AuditEvent, AcademicSession, AcademicClass, Subject, TeacherAssignment, Student, Enrollment].flatMap((model) => model.schema.indexes().map(([key, options]) => ({ collection: model.collection.collectionName, key, options })));
+  return [DemoRequest, School, User, AuthToken, AuthSession, AuditEvent, AcademicSession, AcademicClass, Subject, TeacherAssignment, Student, Enrollment, AttendanceRegister, AttendanceRecord].flatMap((model) => model.schema.indexes().map(([key, options]) => ({ collection: model.collection.collectionName, key, options })));
 }

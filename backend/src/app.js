@@ -11,8 +11,12 @@ import { createPlatformRouter } from './modules/platform/platform.routes.js';
 import { platformRepository } from './modules/platform/platform.repository.js';
 import { createAdminRouter } from './modules/admin/admin.routes.js';
 import { adminRepository } from './modules/admin/admin.repository.js';
+import { createTeacherRouter } from './modules/teacher/teacher.routes.js';
+import { teacherRepository } from './modules/teacher/teacher.repository.js';
+import { createAttendanceRouter } from './modules/attendance/attendance.routes.js';
+import { attendanceRepository } from './modules/attendance/attendance.repository.js';
 
-export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false, platformRepo = platformRepository, adminRepo = adminRepository, activationDelivery }) {
+export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false, platformRepo = platformRepository, adminRepo = adminRepository, teacherRepo = teacherRepository, attendanceRepo = attendanceRepository, attendanceAuthorizer, activationDelivery }) {
   const app = express();
   app.disable('x-powered-by');
   // Trust proxy remains disabled until actual forwarding infrastructure is verified.
@@ -32,6 +36,8 @@ export function createApp({ origin, logger, isDatabaseReady, demoRequestReposito
   if (authService) app.use('/api/auth', createAuthRouter({ authService, origin, secureCookies }));
   if (authService) app.use('/api/platform', createPlatformRouter({ authService, repository: platformRepo, origin, activationDelivery }));
   if (authService) app.use('/api/admin', createAdminRouter({ authService, repository: adminRepo, origin, activationDelivery }));
+  if (authService) app.use('/api/teacher', createTeacherRouter({ authService, repository: teacherRepo }));
+  if (authService) app.use('/api/attendance', createAttendanceRouter({ authService, repository: attendanceRepo, origin, attendanceAuthorizer }));
 
   app.use(notFound);
   app.use(errorHandler(logger));

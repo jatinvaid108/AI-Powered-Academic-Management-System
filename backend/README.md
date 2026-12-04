@@ -36,6 +36,16 @@ Teacher invitations reuse opaque seven-day activation tokens and the disabled/mo
 
 `tests/adminB5.test.js` covers roles, tenant derivation, CSRF/origin, strict input, activation-token non-disclosure, lifecycle conflicts, enrollment transfers, assignment shapes and index declarations. It does not prove live MongoDB partial indexes, transaction rollback/concurrency or email delivery; those remain owner-authorized work on an isolated replica-set-compatible database.
 
+## B6 teacher workspace and attendance backend
+
+`/api/teacher` provides a Teacher-only, assignment-scoped overview, class list, roster, student directory and individual student detail. School and teacher scope are always derived from the authenticated session. Class and subject assignment can grant the applicable roster/student read, while only an effective class-teacher assignment can record attendance. The API contains no fabricated marks, results, reports or AI data.
+
+`/api/attendance` supports School Admin and authorized class-teacher roster reads, partial draft saves, complete submission, history and deterministic summaries. Models `attendanceRegisters` and `attendanceRecords` preserve the session/class/enrollment/date relationship and carry tenant-scoped register, row and daily-student uniqueness indexes. Records have only `PRESENT` or `ABSENT`; absence is never inferred from a missing row. A submitted/locked register cannot be normally edited. Pending product-policy approval, the implemented conservative correction default is School-Admin-only, requires a reason and version, and writes minimal old/new status audit evidence.
+
+Attendance rates are `present / marked × 100`; a zero denominator is `null`, and missing rows are returned separately. Attendance date writes require an active session, its date boundaries, a historical eligible enrollment and a non-future UTC placeholder date. There is no calendar/holiday configuration yet, so this is not a claim that every calendar date is a school day. The one-active-session-per-school decision is now enforced by the existing partial unique index; planned and closed sessions may coexist.
+
+`tests/teacherAttendanceB6.test.js` provides isolated route/model coverage for tenant derivation, role/assignment boundaries, direct-ID denial, strict request validation, Origin/CSRF writes, School Admin correction restriction, conflict handling and attendance index/status declarations. It does not prove real MongoDB uniqueness, transactions, rollback, concurrent writes, replica-set support, school timezone/calendar behavior or index application; those checks remain pending an owner-authorized isolated database.
+
 ## Code organization
 
 `src/config/` owns configuration, database connection helpers and logger setup; `src/app.js` composes Express middleware and routes; `src/server.js` starts the process, initializes the connection and handles shutdown. Shared request logging, not-found and error handling live in `src/middleware/`. As features are approved, place their routes, controllers, services, models and validation schemas together in feature folders under `src/modules/`. Add `src/integrations/` for external service adapters when required. These directories are not created until they contain actual code.

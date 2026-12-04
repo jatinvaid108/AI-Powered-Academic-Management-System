@@ -16,3 +16,7 @@ export async function hasClassTeacherAssignment({ schoolId, teacherId, sessionId
 export async function hasSubjectTeacherAssignment({ schoolId, teacherId, sessionId, classId, subjectId, dateKey }) {
   return Boolean(await TeacherAssignment.exists({ ...activeAssignmentFilter({ schoolId, teacherId, sessionId, classId, dateKey }), kind: 'SUBJECT', subjectId }));
 }
+
+export async function hasAnySubjectTeacherAssignment({ schoolId, teacherId, sessionId, classId, dateKey }) {
+  return Boolean(await TeacherAssignment.exists({ ...activeAssignmentFilter({ schoolId, teacherId, sessionId, classId, dateKey }), kind: 'SUBJECT' }));
+}

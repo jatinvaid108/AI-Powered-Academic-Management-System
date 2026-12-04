@@ -168,7 +168,7 @@ If activation/password reset or persistent refresh-session flow requires stored 
 
 ### 7.1 `academicSessions`
 
-Fields: `_id`, `schoolId` (ID R); `name` and `nameKey` (str R, e.g. `2026–27`); `startDate`, `endDateExclusive` (day R); `status` (`PLANNED`, `ACTIVE`, `CLOSED` R); timestamps. Unique `{schoolId:1,nameKey:1}`. Proposed partial unique `{schoolId:1,status:1}` filtered to `status: ACTIVE` only if owner approves one active session per school. Check nonoverlapping dates where policy requires. Close rather than delete; read historical results after rollover. Session rollover, calendar and promotion policies are open.
+Fields: `_id`, `schoolId` (ID R); `name` and `nameKey` (str R, e.g. `2026–27`); `startDate`, `endDateExclusive` (day R); `status` (`PLANNED`, `ACTIVE`, `CLOSED` R); timestamps. Unique `{schoolId:1,nameKey:1}`. **Confirmed MVP decision:** the partial unique `{schoolId:1,status:1}` index is required for `status: ACTIVE`, so a school has at most one active academic session. Historical closed and upcoming planned sessions may coexist. Check nonoverlapping dates where policy requires. Close rather than delete; read historical results after rollover. Session rollover, calendar and promotion policies are open.
 
 ### 7.2 `classes`
 

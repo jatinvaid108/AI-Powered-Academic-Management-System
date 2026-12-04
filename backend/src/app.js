@@ -25,7 +25,7 @@ import { createInsightsRouter } from './modules/insights/insights.routes.js';
 import { createInsightsRepository } from './modules/insights/insights.repository.js';
 import { createAiProvider } from './modules/insights/aiProvider.adapter.js';
 
-export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false, platformRepo = platformRepository, adminRepo = adminRepository, teacherRepo = teacherRepository, attendanceRepo = attendanceRepository, examinationRepo = examinationRepository, reportCardRepo = reportCardRepository, analyticsRepo = analyticsRepository, insightsRepo, insightPolicy = null, aiProvider, aiConfig = {}, attendanceAuthorizer, activationDelivery }) {
+export function createApp({ origin, logger, isDatabaseReady, demoRequestRepository, authService, secureCookies = false, platformRepo = platformRepository, adminRepo = adminRepository, teacherRepo = teacherRepository, attendanceRepo = attendanceRepository, examinationRepo = examinationRepository, reportCardRepo = reportCardRepository, analyticsRepo = analyticsRepository, insightsRepo, academicPolicy, insightPolicy = null, aiProvider, aiConfig = {}, attendanceAuthorizer, activationDelivery }) {
   const app = express();
   app.disable('x-powered-by');
   // Trust proxy remains disabled until actual forwarding infrastructure is verified.
@@ -48,7 +48,7 @@ export function createApp({ origin, logger, isDatabaseReady, demoRequestReposito
   if (authService) app.use('/api/teacher', createTeacherRouter({ authService, repository: teacherRepo, analyticsRepository: analyticsRepo }));
   if (authService) app.use('/api/attendance', createAttendanceRouter({ authService, repository: attendanceRepo, origin, attendanceAuthorizer }));
   if (authService) app.use('/api/examinations', createExaminationRouter({ authService, repository: examinationRepo, origin }));
-  if (authService) app.use('/api/report-cards', createReportCardRouter({ authService, repository: reportCardRepo, origin }));
+  if (authService) app.use('/api/report-cards', createReportCardRouter({ authService, repository: reportCardRepo, origin, academicPolicy }));
   if (authService) app.use('/api/analytics', createAnalyticsRouter({ authService, repository: analyticsRepo }));
   if (authService) app.use('/api/insights', createInsightsRouter({ authService, repository: insightsRepo ?? createInsightsRepository({ analyticsRepository: analyticsRepo, aiProvider: aiProvider ?? createAiProvider(aiConfig), policy: insightPolicy }), origin, generationLimit: aiConfig.generationLimit ?? 10 }));
 

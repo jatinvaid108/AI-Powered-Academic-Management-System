@@ -13,6 +13,7 @@ import { hasClassTeacherAssignment } from '../academic/teacherAssignment.authori
 import { AuditEvent } from '../audit/auditEvent.model.js';
 import { ReportCard } from './reportCard.model.js';
 import { AcademicInsight } from '../insights/academicInsight.model.js';
+import { defaultAcademicPolicy } from '../academic/academicPolicy.js';
 
 const same = (left, right) => String(left) === String(right);
 const conflict = (code) => ({ code });
@@ -28,7 +29,7 @@ async function attendance({ schoolId, sessionId, classId, studentId }) {
   const rows = await AttendanceRecord.aggregate([{ $match: { schoolId: new mongoose.Types.ObjectId(schoolId), sessionId: new mongoose.Types.ObjectId(sessionId), classId: new mongoose.Types.ObjectId(classId), studentId: new mongoose.Types.ObjectId(studentId) } }, { $group: { _id: null, present: { $sum: { $cond: [{ $eq: ['$status', 'PRESENT'] }, 1, 0] } }, marked: { $sum: 1 } } }]);
   const value = rows[0] ?? { present: 0, marked: 0 }; return { present: value.present, marked: value.marked, rate: value.marked ? Number(((value.present / value.marked) * 100).toFixed(2)) : null };
 }
-async function buildDraft({ schoolId, auth, examId, classId, studentId }) {
+async function buildDraft({ schoolId, auth, examId, classId, studentId, policy = defaultAcademicPolicy }) {
   const [school, exam, student, academicClass] = await Promise.all([School.findOne({ _id: schoolId, status: 'ACTIVE' }).lean(), Examination.findOne({ _id: examId, schoolId }).lean(), Student.findOne({ _id: studentId, schoolId }).lean(), AcademicClass.findOne({ _id: classId, schoolId }).lean()]);
   if (!school || !exam || !student || !academicClass || !same(exam.sessionId, academicClass.sessionId)) return null;
   const config = classConfig(exam, classId); if (!config || !await allowed({ schoolId, auth, exam, config })) return conflict('FORBIDDEN');
@@ -42,20 +43,39 @@ async function buildDraft({ schoolId, auth, examId, classId, studentId }) {
   ]);
   if (!session || subjects.length !== config.subjects.length) return conflict('INVALID_ACADEMIC_CONTEXT');
   const subjectNames = new Map(subjects.map((subject) => [String(subject._id), subject.name]));
-  const result = calculateResult({ config, marks, studentId });
+  const result = calculateResult({ config, marks, studentId, policy });
   const approvedRemark = await AcademicInsight.findOne({ schoolId, sessionId: exam.sessionId, classId, studentId, kind: 'REMARK', status: 'APPROVED' }).sort({ reviewedAt: -1, _id: -1 }).lean();
   return {
     school: { id: String(school._id), name: school.name }, student: { id: String(student._id), name: student.name, admissionId: student.admissionId, rollNumber: enrollment.rollNumber ?? null },
     session: { id: String(session._id), name: session.name }, class: { id: String(academicClass._id), grade: academicClass.grade, section: academicClass.section },
     examination: { id: String(exam._id), name: exam.name, status: exam.status, resultRevision: exam.resultRevision }, enrollmentId: String(enrollment._id),
     subjects: result.subjects.map((subject) => ({ ...subject, subjectName: subjectNames.get(String(subject.subjectId)) ?? 'Unknown subject' })),
-    totals: result.totals, complete: result.complete, grade: null, passStatus: null, attendance: attendanceSummary, remark: approvedRemark ? { text: approvedRemark.reviewedText ?? approvedRemark.draftText, reviewedBy: String(approvedRemark.reviewedBy), reviewedAt: approvedRemark.reviewedAt, sourceInsightId: String(approvedRemark._id), source: approvedRemark.source } : null,
+    totals: result.totals, complete: result.complete, grade: result.grade, passStatus: result.passStatus, policyVersion: policy.version, policy: { version: policy.version, results: policy.results, grades: policy.grades }, attendance: attendanceSummary, remark: approvedRemark ? { text: approvedRemark.reviewedText ?? approvedRemark.draftText, reviewedBy: String(approvedRemark.reviewedBy), reviewedAt: approvedRemark.reviewedAt, sourceInsightId: String(approvedRemark._id), source: approvedRemark.source } : null,
   };
+}
+
+async function requireIndexes() {
+  const indexes = await ReportCard.collection.indexes();
+  const hasVersion = indexes.some((index) => index.unique && JSON.stringify(index.key) === JSON.stringify({ schoolId: 1, examId: 1, studentId: 1, version: 1 }));
+  const hasCurrent = indexes.some((index) => index.unique && JSON.stringify(index.key) === JSON.stringify({ schoolId: 1, examId: 1, studentId: 1 }) && index.partialFilterExpression?.status === 'ISSUED');
+  if (!hasVersion || !hasCurrent) throw Object.assign(new Error('Required database indexes are unavailable'), { status: 503, code: 'SERVICE_UNAVAILABLE' });
+}
+
+function snapshot(draft, policy) {
+  return globalThis.structuredClone({ ...draft, policyVersion: policy.version, policy: { version: policy.version, results: policy.results, grades: policy.grades } });
+}
+
+async function createIssued({ schoolId, actorId, draft, policy, previous, reason, dbSession }) {
+  const version = previous ? previous.version + 1 : 1;
+  const [created] = await ReportCard.create([{ schoolId, sessionId: draft.session.id, examId: draft.examination.id, studentId: draft.student.id, enrollmentId: draft.enrollmentId, classId: draft.class.id, version, resultRevision: draft.examination.resultRevision, policyVersion: policy.version, snapshot: snapshot(draft, policy), issuedBy: actorId, templateVersion: 'report-card-mvp-v2' }], { session: dbSession });
+  if (previous) await ReportCard.updateOne({ _id: previous._id, schoolId, status: 'ISSUED' }, { $set: { status: 'SUPERSEDED', supersededBy: created._id, supersededAt: new Date() } }, { session: dbSession, runValidators: true });
+  await AuditEvent.create([{ schoolId, actorId, action: previous ? 'REPORT_CARD_SUPERSEDED' : 'REPORT_CARD_ISSUED', entityType: 'REPORT_CARD', entityId: created._id, reason: previous ? reason : undefined }], { session: dbSession });
+  return created.toObject();
 }
 
 export const reportCardRepository = {
   draft: buildDraft,
-  async classDrafts({ schoolId, auth, examId, classId }) {
+  async classDrafts({ schoolId, auth, examId, classId, policy = defaultAcademicPolicy }) {
     const exam = await Examination.findOne({ _id: examId, schoolId }).lean(); const config = exam && classConfig(exam, classId);
     if (!exam || !config) return null;
     if (!await allowed({ schoolId, auth, exam, config })) return conflict('FORBIDDEN');
@@ -63,7 +83,7 @@ export const reportCardRepository = {
     if (!dateKey) return conflict('EXAMINATION_NOT_READY');
     const enrollments = await Enrollment.find({ schoolId, sessionId: exam.sessionId, classId, startDate: { $lte: dateKey }, $or: [{ endDateExclusive: null }, { endDateExclusive: { $gt: dateKey } }] }).sort({ rollKey: 1, _id: 1 }).lean();
     const drafts = [];
-    for (const enrollment of enrollments) { const draft = await buildDraft({ schoolId, auth, examId, classId, studentId: enrollment.studentId }); if (draft && !draft.code) drafts.push(draft); }
+    for (const enrollment of enrollments) { const draft = await buildDraft({ schoolId, auth, examId, classId, studentId: enrollment.studentId, policy }); if (draft && !draft.code) drafts.push(draft); }
     return { examination: { id: String(exam._id), name: exam.name, status: exam.status }, items: drafts };
   },
   async list({ schoolId, auth, filters }) {
@@ -80,16 +100,31 @@ export const reportCardRepository = {
     const item = await ReportCard.findOne({ _id: id, schoolId }).lean(); if (!item) return null;
     return await this.authorizeIssued({ schoolId, auth, item }) ? item : conflict('FORBIDDEN');
   },
-  async issue({ schoolId: _schoolId, actorId: _actorId, auth, draft }) {
+  async issue({ schoolId, actorId, auth, draft, policy = defaultAcademicPolicy }) {
     if (auth.user.role !== 'SCHOOL_ADMIN') return conflict('FORBIDDEN');
     if (draft.examination.status !== 'FINALIZED' || !draft.complete) return conflict('INCOMPLETE_RESULTS');
-    // Publication, grade/pass, rounding, amendment and supersession policies are intentionally unresolved.
-    // Do not turn a technically complete draft into an official record until the owner approves those policies.
-    return conflict('ACADEMIC_POLICY_REQUIRED');
+    if (draft.passStatus === 'INCOMPLETE' || !draft.policyVersion || draft.policyVersion !== policy.version) return conflict('INCOMPLETE_RESULTS');
+    await requireIndexes();
+    return transaction(async (dbSession) => {
+      const current = await ReportCard.findOne({ schoolId, examId: draft.examination.id, studentId: draft.student.id, status: 'ISSUED' }).session(dbSession).lean();
+      if (current) return conflict('REPORT_CARD_ALREADY_ISSUED');
+      return createIssued({ schoolId, actorId, draft, policy, previous: null, dbSession });
+    });
+  },
+  async supersede({ schoolId, actorId, auth, priorId, draft, reason, policy = defaultAcademicPolicy }) {
+    if (auth.user.role !== 'SCHOOL_ADMIN') return conflict('FORBIDDEN');
+    if (draft.examination.status !== 'FINALIZED' || !draft.complete || draft.passStatus === 'INCOMPLETE') return conflict('INCOMPLETE_RESULTS');
+    await requireIndexes();
+    return transaction(async (dbSession) => {
+      const previous = await ReportCard.findOne({ _id: priorId, schoolId, status: 'ISSUED' }).session(dbSession).lean();
+      if (!previous) return conflict('REPORT_CARD_NOT_CURRENT');
+      if (!same(previous.examId, draft.examination.id) || !same(previous.studentId, draft.student.id) || previous.resultRevision >= draft.examination.resultRevision) return conflict('REPORT_CARD_NOT_AMENDABLE');
+      return createIssued({ schoolId, actorId, draft, policy, previous, reason, dbSession });
+    });
   },
   async recordExport({ schoolId, actorId, reportCardId }) {
     await AuditEvent.create({ schoolId, actorId, action: 'REPORT_CARD_DOWNLOADED', entityType: 'REPORT_CARD', entityId: reportCardId });
   },
   async assertIndexes() { return ReportCard.collection.indexes(); },
-  async createIssuedSnapshotForApprovedPolicy() { return transaction(async () => { throw new Error('Academic issuance policy approval is required'); }); },
+  async createIssuedSnapshotForApprovedPolicy() { throw new Error('Use issue or supersede with a finalized, policy-complete draft'); },
 };

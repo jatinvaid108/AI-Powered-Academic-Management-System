@@ -4,8 +4,11 @@ const round = (value) => Number(Number(value).toFixed(2));
 
 export function attendanceIndicators(records = []) {
   const ordered = [...records].sort((left, right) => left.dateKey.localeCompare(right.dateKey));
-  const marked = ordered.length;
-  const present = ordered.filter((record) => record.status === 'PRESENT').length;
+  const markedRows = ordered.filter((record) => record.status === 'PRESENT' || record.status === 'ABSENT');
+  const marked = markedRows.length;
+  const present = markedRows.filter((record) => record.status === 'PRESENT').length;
+  // A missing row for a recorded eligible day breaks the sequence: it is unknown,
+  // never an inferred absence. Dates without a submitted register are absent here.
   let consecutiveAbsences = 0;
   for (const record of ordered.toReversed()) {
     if (record.status !== 'ABSENT') break;

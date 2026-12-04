@@ -6,7 +6,7 @@ const schema = new mongoose.Schema({
   contactEmail: { type: String, trim: true, maxlength: 254 },
   contactName: { type: String, trim: true, maxlength: 120 },
   status: { type: String, enum: ['ACTIVE', 'SUSPENDED'], required: true },
-  timezone: { type: String, maxlength: 100 },
+  timezone: { type: String, maxlength: 100, default: 'Asia/Kolkata' },
   statusChangedAt: Date,
   statusChangedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true, collection: 'schools', strict: 'throw', bufferCommands: false });

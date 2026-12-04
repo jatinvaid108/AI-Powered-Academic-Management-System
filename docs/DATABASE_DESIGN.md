@@ -370,6 +370,12 @@ Required test cases before claiming database modules complete:
 
 Future student portal: add an explicit authenticated student identity/membership mapping to the existing `students._id` after role/access model approval. Do not copy marks/attendance or add student credentials now. Preserve student IDs and school ownership to enable this later. Parent accounts, payments, messaging, timetable and predictive ML remain deferred; no speculative collections.
 
+## 17.1 B10.1 policy and immutable-report additions
+
+`marks` now carries `absence:Boolean` (default false). When true, validation requires stored score `0`; it is a submitted academic result, not a missing mark. Marks are limited to two decimal places by the API/model validation. `reportCards` adds immutable `policyVersion`; its immutable `snapshot` contains the full applied policy provenance and calculated grade/pass values. The existing tenant/exam/student/version unique key and partial current-`ISSUED` key support append-only supersession: the previous document changes only lifecycle/link fields to `SUPERSEDED`, while its snapshot is never changed.
+
+`academicInsights` keeps existing de-identified numeric indicators and version/fingerprint provenance. The active policy can be loaded from server configuration, but no policy, raw provider response, API key, student name, admission identifier or tenant identifier is stored in a provider payload. Calendar configuration remains absent: only submitted/locked attendance registers whose expected enrollment includes the student may support recorded-eligible-day absence evidence; unknown/unmarked days break a sequence.
+
 ## 18. Instructions to Codex
 
 1. Read the latest FEATURES.md and this design before writing models. Treat the three-role scope as authoritative. Atlas M0 is the planned hosted option, not already connected; keep local test configuration independent.

@@ -369,6 +369,12 @@ For every phase, verify the backend permission model and end-to-end behavior bef
 - [ ] Development/test/demo data is fully synthetic; no secrets or real student data enter public previews or external AI services.
 - [ ] No unapproved paid dependency or student-facing module is introduced.
 
+## 17.1 B10.1 approved demonstration academic policy
+
+The approved versioned MVP policy uses one active session per school, Asia/Kolkata as the default school timezone, PRESENT/ABSENT attendance with unmarked data distinct, School-Admin-only reasoned/audited submitted-attendance corrections, two-decimal marks/display percentages, point-weighted overall percentage, a 33% pass requirement in every required subject, missing marks as incomplete, and explicit examination absence as a distinguishable zero. Custom weighting, exemptions and other exceptional treatments remain blocked. Grade bands are A+ (90+), A (80–<90), B+ (70–<80), B (60–<70), C (50–<60), D (33–<50), and F (<33). Policy provenance is retained in issued report snapshots.
+
+Class teachers may create drafts; a School Admin alone issues official reports from finalized complete results. Duplicate issue is rejected. A reasoned amendment must be re-finalized before an official report can be superseded; the older snapshot is retained, linked and downloadable. AI observations are advisory and reviewable. Approved thresholds are attendance below 75%, a decline of at least 10 percentage points between comparable complete results and three consecutive recorded eligible absences. Missing attendance, holidays and unknown calendar dates are not absences; insufficient evidence is explicit. Gemini is limited to synthetic, server-allowlisted numeric indicators.
+
 ## 18. Explicitly deferred and out of scope
 
 **Deferred student portal:** student accounts, student authentication, personal dashboard, self-service attendance, results, report-card download and student-facing notifications. These may be added in a future release through explicit approval. Preserve student academic records and relationships now so future self-service access can be added without duplicating data; do not build unused student authentication or permissions in advance.

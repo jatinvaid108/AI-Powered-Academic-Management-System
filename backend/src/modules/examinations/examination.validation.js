@@ -4,6 +4,7 @@ import { objectId, pagination } from '../admin/admin.validation.js';
 const text = (max) => z.string().trim().min(1).max(max);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => Number.isFinite(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value));
 const finiteNumber = z.number().finite();
+const markNumber = finiteNumber.gte(0).refine((value) => Number.isInteger(value * 100), 'At most two decimal places are allowed');
 
 const subjectConfig = z.object({ subjectId: objectId, maxMarks: finiteNumber.gt(0), examDate: date.optional() }).strict();
 const classConfig = z.object({ classId: objectId, subjects: z.array(subjectConfig).min(1).max(100) }).strict().superRefine((value, ctx) => {
@@ -21,11 +22,11 @@ export const examinationTransition = z.object({ status: z.enum(['OPEN', 'REVIEW'
 export const examinationReopen = z.object({ expectedVersion: z.number().int().min(0), reason: z.string().trim().min(1).max(500) }).strict();
 export const examinationList = pagination.extend({ sessionId: objectId.optional(), classId: objectId.optional(), status: z.enum(['DRAFT', 'OPEN', 'REVIEW', 'FINALIZED']).optional() }).strict();
 
-const markEntry = z.object({ studentId: objectId, score: finiteNumber.gte(0), expectedVersion: z.number().int().min(0), submit: z.boolean().default(false) }).strict();
+const markEntry = z.object({ studentId: objectId, score: markNumber, absent: z.boolean().default(false), expectedVersion: z.number().int().min(0), submit: z.boolean().default(false) }).strict().refine((value) => !value.absent || value.score === 0, { message: 'An examination absence must score zero' });
 export const marksWrite = z.object({ sessionId: objectId, classId: objectId, subjectId: objectId, marks: z.array(markEntry).min(1).max(300) }).strict().superRefine((value, ctx) => {
   if (new Set(value.marks.map((mark) => mark.studentId)).size !== value.marks.length) ctx.addIssue({ code: 'custom', path: ['marks'], message: 'Students must be unique' });
 });
-export const markCorrection = z.object({ expectedVersion: z.number().int().min(0), score: finiteNumber.gte(0), submit: z.boolean().default(true), reason: z.string().trim().min(1).max(500) }).strict();
+export const markCorrection = z.object({ expectedVersion: z.number().int().min(0), score: markNumber, absent: z.boolean().default(false), submit: z.boolean().default(true), reason: z.string().trim().min(1).max(500) }).strict().refine((value) => !value.absent || value.score === 0, { message: 'An examination absence must score zero' });
 export const markRosterQuery = z.object({ sessionId: objectId, classId: objectId, subjectId: objectId }).strict();
 export const resultQuery = z.object({ sessionId: objectId.optional(), classId: objectId.optional(), studentId: objectId.optional(), status: z.enum(['DRAFT', 'OPEN', 'REVIEW', 'FINALIZED']).optional() }).strict();
 

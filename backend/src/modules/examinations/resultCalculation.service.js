@@ -1,5 +1,6 @@
+import { defaultAcademicPolicy, gradeFor, roundForDisplay } from '../academic/academicPolicy.js';
+
 // Results intentionally have no persisted projection: marks and the exam configuration are authoritative.
-// API percentages use six fractional digits for deterministic transport only; display/official rounding is pending policy approval.
 function decimal(value) {
   if (!Number.isFinite(value)) throw new Error('A finite mark is required');
   const [whole, fraction = ''] = decimalText(value).replace(/^\+/, '').split('.');
@@ -36,15 +37,27 @@ function percentage(obtained, maximum) {
   return Number(rounded) / Number(precision);
 }
 
-export function calculateResult({ config, marks, studentId }) {
+export function calculateResult({ config, marks, studentId, policy = defaultAcademicPolicy }) {
   const bySubject = new Map(marks.filter((mark) => String(mark.studentId) === String(studentId)).map((mark) => [String(mark.subjectId), mark]));
   const subjects = config.subjects.map((subject) => {
     const mark = bySubject.get(String(subject.subjectId));
-    return { subjectId: subject.subjectId, score: mark?.score ?? null, maxMarks: subject.maxMarks, status: mark?.status ?? 'MISSING', complete: Boolean(mark?.status === 'SUBMITTED') };
+    const complete = Boolean(mark?.status === 'SUBMITTED');
+    const rawPercentage = complete ? percentage(decimal(mark.score), decimal(subject.maxMarks)) : null;
+    const passStatus = complete ? (rawPercentage >= policy.results.passPercentage ? 'PASS' : 'FAIL') : 'INCOMPLETE';
+    return { subjectId: subject.subjectId, score: mark?.score ?? null, absence: Boolean(mark?.absence), maxMarks: subject.maxMarks, status: mark?.status ?? 'MISSING', complete, percentage: rawPercentage == null ? null : roundForDisplay(rawPercentage, policy.results.displayDecimalPlaces), rawPercentage, grade: gradeFor(rawPercentage, policy), passStatus };
   });
   const complete = subjects.every((subject) => subject.complete);
   const entered = subjects.filter((subject) => subject.score !== null);
   const totalObtained = entered.reduce((sum, subject) => add(sum, decimal(subject.score)), { integer: 0n, scale: 1n });
   const totalMaximum = config.subjects.reduce((sum, subject) => add(sum, decimal(subject.maxMarks)), { integer: 0n, scale: 1n });
-  return { subjects, complete, totals: { obtained: format(totalObtained), maximum: format(totalMaximum), percentage: complete ? percentage(totalObtained, totalMaximum) : null }, grade: null, passStatus: null };
+  const rawPercentage = complete ? percentage(totalObtained, totalMaximum) : null;
+  const hasSubjectFailure = subjects.some((subject) => subject.passStatus === 'FAIL');
+  return {
+    subjects,
+    complete,
+    totals: { obtained: format(totalObtained), maximum: format(totalMaximum), percentage: rawPercentage == null ? null : roundForDisplay(rawPercentage, policy.results.displayDecimalPlaces), rawPercentage },
+    grade: gradeFor(rawPercentage, policy),
+    passStatus: !complete ? 'INCOMPLETE' : (hasSubjectFailure ? 'FAIL' : 'PASS'),
+    policyVersion: policy.version,
+  };
 }

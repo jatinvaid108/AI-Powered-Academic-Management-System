@@ -22,12 +22,13 @@ export function writeReportCardPdf(res, report, { official = false } = {}) {
   for (const subject of report.subjects) {
     if (document.y > 730) { document.addPage(); }
     document.text(label(subject.subjectName), 48, document.y, { width: 220 });
-    document.text(subject.score == null ? 'Missing' : String(subject.score), 275, document.y - 12, { width: 90, align: 'right' });
+    document.text(subject.score == null ? 'Missing' : (subject.absence ? 'Absent (0)' : String(subject.score)), 275, document.y - 12, { width: 90, align: 'right' });
     document.text(String(subject.maxMarks), 370, document.y - 12, { width: 90, align: 'right' });
     document.moveDown(0.45);
   }
   document.moveDown().fontSize(11).text(`Total: ${label(report.totals.obtained)} / ${label(report.totals.maximum)}`);
   document.text(`Percentage: ${percent(report.totals.percentage)}`);
+  document.text(`Overall grade: ${label(report.grade)}   Result: ${label(report.passStatus)}`);
   document.text(`Attendance: ${percent(report.attendance.rate)} (${report.attendance.present} present of ${report.attendance.marked} marked)`).moveDown();
   if (report.remark?.text) document.text(`Approved remark: ${report.remark.text}`);
   if (official) document.fontSize(8).fillColor('#555').text(`Issued ${new Date(report.issuedAt).toISOString().slice(0, 10)} · Snapshot version ${report.version}`, 48, 780, { align: 'center' });

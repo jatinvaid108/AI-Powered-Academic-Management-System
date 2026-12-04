@@ -19,7 +19,7 @@ const studentId = '555555555555555555555555';
 const examId = '666666666666666666666666';
 const reportId = '777777777777777777777777';
 const draft = { school: { name: 'Synthetic School' }, student: { id: studentId, name: 'Demo Student', admissionId: 'DEMO-01' }, session: { name: '2026–27' }, class: { grade: '8', section: 'A' }, examination: { name: 'Term 1', status: 'FINALIZED', resultRevision: 1 }, enrollmentId: '888888888888888888888888', subjects: [{ subjectId, subjectName: 'Mathematics', score: 0, maxMarks: 100, status: 'SUBMITTED' }], totals: { obtained: '0', maximum: '100', percentage: 0 }, complete: true, attendance: { present: 8, marked: 10, rate: 80 }, remark: null };
-function repositories() { return { reportCards: { list: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, limit: 20 }), draft: vi.fn().mockResolvedValue(draft), classDrafts: vi.fn().mockResolvedValue({ items: [draft] }), issue: vi.fn().mockResolvedValue({ code: 'ACADEMIC_POLICY_REQUIRED' }), issued: vi.fn().mockResolvedValue({ _id: reportId, snapshot: draft, issuedAt: new Date(), version: 1 }), recordExport: vi.fn().mockResolvedValue(undefined) }, analytics: { classSummary: vi.fn().mockResolvedValue({ scope: { classId }, attendance: { rate: null }, subjects: [], examinations: [] }), student: vi.fn().mockResolvedValue({ scope: { classId, studentId }, attendance: { rate: null }, examinations: [], indicators: { performanceChange: null } }), dashboard: vi.fn().mockResolvedValue({ scope: { classId } }) }, admin: { dashboard: vi.fn().mockResolvedValue({ activeSession: null }) }, teacher: { dashboard: vi.fn().mockResolvedValue({ activeSession: null }) } }; }
+function repositories() { return { reportCards: { list: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, limit: 20 }), draft: vi.fn().mockResolvedValue(draft), classDrafts: vi.fn().mockResolvedValue({ items: [draft] }), issue: vi.fn().mockResolvedValue({ _id: reportId, version: 1, status: 'ISSUED' }), supersede: vi.fn().mockResolvedValue({ _id: reportId, version: 2, status: 'ISSUED' }), issued: vi.fn().mockResolvedValue({ _id: reportId, snapshot: draft, issuedAt: new Date(), version: 1 }), recordExport: vi.fn().mockResolvedValue(undefined) }, analytics: { classSummary: vi.fn().mockResolvedValue({ scope: { classId }, attendance: { rate: null }, subjects: [], examinations: [] }), student: vi.fn().mockResolvedValue({ scope: { classId, studentId }, attendance: { rate: null }, examinations: [], indicators: { performanceChange: null } }), dashboard: vi.fn().mockResolvedValue({ scope: { classId } }) }, admin: { dashboard: vi.fn().mockResolvedValue({ activeSession: null }) }, teacher: { dashboard: vi.fn().mockResolvedValue({ activeSession: null }) } }; }
 function app({ role = 'TEACHER', schoolId = schoolA } = {}) {
   const repos = repositories(); const authService = { authenticateAccess: async () => { if (!role) throw new AuthError('INVALID_SESSION', 401, 'Authentication required'); return { user: { _id: teacherId, schoolId, role }, session: { csrfTokenDigest: 'ignored' } }; }, validateCsrf: (_auth, _cookie, header) => { if (header !== 'csrf') throw new AuthError('CSRF_FAILED', 403, 'Request could not be verified'); } };
   return { repos, instance: createApp({ origin, logger: { info() {}, error() {} }, isDatabaseReady: () => true, authService, reportCardRepo: repos.reportCards, analyticsRepo: repos.analytics, adminRepo: repos.admin, teacherRepo: repos.teacher }) };
@@ -37,10 +37,13 @@ describe('B8 report-card APIs', () => {
     expect(repos.reportCards.draft).toHaveBeenCalledWith(expect.objectContaining({ schoolId: schoolA, examId, classId, studentId }));
   });
 
-  it('blocks policy-dependent official issuance while leaving draft generation available', async () => {
+  it('requires School Admin approval for official issuance while leaving drafts available to authorized academic staff', async () => {
     const admin = app({ role: 'SCHOOL_ADMIN' });
     const response = await mutate(admin.instance, 'post', '/api/report-cards/drafts/issue').send(reportRequest);
-    expect(response.status).toBe(409); expect(response.body.error.code).toBe('ACADEMIC_POLICY_REQUIRED');
+    expect(response.status).toBe(201); expect(response.body.reportCard.status).toBe('ISSUED');
+    admin.repos.reportCards.issue.mockResolvedValueOnce({ code: 'REPORT_CARD_ALREADY_ISSUED' });
+    expect((await mutate(admin.instance, 'post', '/api/report-cards/drafts/issue').send(reportRequest)).status).toBe(409);
+    expect((await mutate(admin.instance, 'post', `/api/report-cards/${reportId}/supersede`).send({ ...reportRequest, reason: 'Approved synthetic correction' })).status).toBe(201);
     expect((await mutate(app().instance, 'post', '/api/report-cards/drafts/issue').send(reportRequest)).status).toBe(403);
   });
 
@@ -65,6 +68,8 @@ describe('B8 report-card model and PDF', () => {
     expect(ReportCard.schema.indexes()).toEqual(expect.arrayContaining([expect.arrayContaining([{ schoolId: 1, examId: 1, studentId: 1, version: 1 }, expect.objectContaining({ unique: true })]), expect.arrayContaining([{ schoolId: 1, examId: 1, studentId: 1 }, expect.objectContaining({ unique: true, partialFilterExpression: { status: 'ISSUED' } })]) ]));
     expect(indexPlan()).toEqual(expect.arrayContaining([expect.objectContaining({ collection: 'reportCards' })]));
     const id = new mongoose.Types.ObjectId(); await expect(new ReportCard({ schoolId: id, sessionId: id, examId: id, studentId: id, enrollmentId: id, classId: id, version: 0, resultRevision: 0, snapshot: {}, issuedBy: id, templateVersion: 'v1' }).validate()).rejects.toThrow();
+    expect(ReportCard.schema.path('snapshot').options.immutable).toBe(true);
+    expect(ReportCard.schema.path('policyVersion').options.immutable).toBe(true);
   });
 
   it('writes a labeled, directly streamed PDF with zero marks preserved', async () => {

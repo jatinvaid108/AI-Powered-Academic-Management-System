@@ -74,7 +74,7 @@ async function resultRows({ schoolId, exam, config, subjects, studentId, restric
   const marks = await Mark.find({ schoolId, examId: exam._id, classId: config.classId, subjectId: { $in: subjects.map((subject) => subject.subjectId) }, ...(studentId ? { studentId } : {}) }).lean();
   return [...students.values()].filter((row) => !studentId || same(row.student._id, studentId)).map((row) => {
     const applicableSubjects = subjects.filter((subject) => row.applicableSubjectIds.has(String(subject.subjectId)));
-    if (restricted) return { student: row.student, enrollment: row.enrollment, enrollmentsBySubject: row.enrollmentsBySubject, subjects: applicableSubjects.map((subject) => { const mark = marks.find((entry) => same(entry.studentId, row.student._id) && same(entry.subjectId, subject.subjectId)); return { subjectId: subject.subjectId, score: mark?.score ?? null, maxMarks: subject.maxMarks, status: mark?.status ?? 'MISSING' }; }), totals: null, grade: null, passStatus: null };
+    if (restricted) return { student: row.student, enrollment: row.enrollment, enrollmentsBySubject: row.enrollmentsBySubject, subjects: applicableSubjects.map((subject) => { const mark = marks.find((entry) => same(entry.studentId, row.student._id) && same(entry.subjectId, subject.subjectId)); return { subjectId: subject.subjectId, score: mark?.score ?? null, absence: Boolean(mark?.absence), maxMarks: subject.maxMarks, status: mark?.status ?? 'MISSING' }; }), totals: null, grade: null, passStatus: null };
     return { student: row.student, enrollment: row.enrollment, enrollmentsBySubject: row.enrollmentsBySubject, ...calculateResult({ config: { subjects: applicableSubjects }, marks, studentId: row.student._id }) };
   });
 }
@@ -140,7 +140,7 @@ export const examinationRepository = {
     return transaction(async (dbSession) => {
       const exam = await Examination.findOne({ _id: examId, schoolId }).session(dbSession).lean();
       if (!exam) return null;
-      const valid = (exam.status === 'DRAFT' && data.status === 'OPEN') || (exam.status === 'OPEN' && data.status === 'REVIEW') || (exam.status === 'REVIEW' && data.status === 'FINALIZED');
+      const valid = (exam.status === 'DRAFT' && data.status === 'OPEN') || (exam.status === 'OPEN' && data.status === 'REVIEW') || (exam.status === 'REVIEW' && data.status === 'FINALIZED') || (exam.status === 'FINALIZED' && data.status === 'REVIEW' && Boolean(data.reason));
       if (!valid || exam.version !== data.expectedVersion) return conflict('INVALID_TRANSITION');
       if (data.status === 'OPEN') {
         const session = await AcademicSession.findOne({ _id: exam.sessionId, schoolId, status: 'ACTIVE' }).session(dbSession).lean();
@@ -150,7 +150,7 @@ export const examinationRepository = {
         const completeness = await examinationRepository.completeness({ schoolId, exam, dbSession });
         if (!completeness.complete) return { code: 'INCOMPLETE_RESULTS', completeness };
       }
-      const set = data.status === 'FINALIZED' ? { status: data.status, finalizedBy: actorId, finalizedAt: new Date() } : { status: data.status };
+      const set = data.status === 'FINALIZED' ? { status: data.status, finalizedBy: actorId, finalizedAt: new Date() } : { status: data.status, ...(exam.status === 'FINALIZED' ? { finalizedBy: null, finalizedAt: null } : {}) };
       const updated = await Examination.findOneAndUpdate({ _id: examId, schoolId, status: exam.status, version: data.expectedVersion }, { $set: set, $inc: { version: 1, ...(data.status === 'FINALIZED' ? { resultRevision: 1 } : {}) } }, { new: true, session: dbSession, runValidators: true }).lean();
       if (!updated) return conflict('VERSION_CONFLICT');
       await AuditEvent.create([{ schoolId, actorId, action: data.status === 'FINALIZED' ? 'EXAMINATION_FINALIZED' : 'EXAMINATION_STATUS_CHANGED', entityType: 'EXAMINATION', entityId: examId, reason: data.reason }], { session: dbSession });
@@ -192,8 +192,8 @@ export const examinationRepository = {
       for (const entry of data.marks) {
         const current = existingByStudent.get(String(entry.studentId)); const enrollment = enrollmentByStudent.get(String(entry.studentId));
         let mark;
-        if (current) mark = await Mark.findOneAndUpdate({ _id: current._id, schoolId, version: current.version }, { $set: { score: entry.score, status: entry.submit ? 'SUBMITTED' : 'DRAFT', updatedBy: actorId }, $inc: { version: 1 } }, { new: true, session: dbSession, runValidators: true }).lean();
-        else { const [created] = await Mark.create([{ schoolId, sessionId: data.sessionId, classId: data.classId, examId, studentId: entry.studentId, enrollmentId: enrollment._id, subjectId: data.subjectId, score: entry.score, maxMarksAtEntry: subject.maxMarks, status: entry.submit ? 'SUBMITTED' : 'DRAFT', enteredBy: actorId, updatedBy: actorId }], { session: dbSession }); mark = created.toObject(); }
+        if (current) mark = await Mark.findOneAndUpdate({ _id: current._id, schoolId, version: current.version }, { $set: { score: entry.score, absence: entry.absent, status: entry.submit ? 'SUBMITTED' : 'DRAFT', updatedBy: actorId }, $inc: { version: 1 } }, { new: true, session: dbSession, runValidators: true }).lean();
+        else { const [created] = await Mark.create([{ schoolId, sessionId: data.sessionId, classId: data.classId, examId, studentId: entry.studentId, enrollmentId: enrollment._id, subjectId: data.subjectId, score: entry.score, absence: entry.absent, maxMarksAtEntry: subject.maxMarks, status: entry.submit ? 'SUBMITTED' : 'DRAFT', enteredBy: actorId, updatedBy: actorId }], { session: dbSession }); mark = created.toObject(); }
         if (!mark) throw abortVersion(); saved.push(mark);
         await AuditEvent.create([{ schoolId, actorId, action: current ? 'MARK_UPDATED' : 'MARK_ENTERED', entityType: 'MARK', entityId: mark._id }], { session: dbSession });
       }
@@ -206,7 +206,7 @@ export const examinationRepository = {
       const mark = await Mark.findOne({ _id: markId, schoolId, examId, version: data.expectedVersion }).session(dbSession).lean(); const exam = mark && await Examination.findOne({ _id: examId, schoolId, status: { $in: ['OPEN', 'REVIEW'] } }).session(dbSession).lean(); const subject = exam && subjectConfig(exam, mark.classId, mark.subjectId);
       if (!mark || !exam || !subject) return conflict('VERSION_CONFLICT'); if (data.score > subject.maxMarks) return conflict('INVALID_MARK');
       const gate = await Examination.findOneAndUpdate({ _id: examId, schoolId, status: exam.status, version: exam.version }, { $inc: { version: 1 } }, { new: true, session: dbSession }).lean(); if (!gate) return conflict('VERSION_CONFLICT');
-      const updated = await Mark.findOneAndUpdate({ _id: markId, schoolId, version: mark.version }, { $set: { score: data.score, status: data.submit ? 'SUBMITTED' : 'DRAFT', updatedBy: actorId }, $inc: { version: 1 } }, { new: true, session: dbSession, runValidators: true }).lean(); if (!updated) throw abortVersion();
+      const updated = await Mark.findOneAndUpdate({ _id: markId, schoolId, version: mark.version }, { $set: { score: data.score, absence: data.absent, status: data.submit ? 'SUBMITTED' : 'DRAFT', updatedBy: actorId }, $inc: { version: 1 } }, { new: true, session: dbSession, runValidators: true }).lean(); if (!updated) throw abortVersion();
       await AuditEvent.create([{ schoolId, actorId, action: 'MARK_CORRECTED', entityType: 'MARK', entityId: markId, reason: data.reason }], { session: dbSession });
       return updated;
     }); } catch (error) { if (error?.code === 'B7_VERSION_CONFLICT') return conflict('VERSION_CONFLICT'); throw error; }

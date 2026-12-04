@@ -65,7 +65,7 @@ describe('B7 examination and marks APIs', () => {
     const { instance, repos } = app();
     const body = { sessionId, classId, subjectId, marks: [{ studentId, score: 0, expectedVersion: 0, submit: true }] };
     expect((await mutate(instance, 'put', `/api/examinations/${examId}/marks`).send(body)).status).toBe(200);
-    expect(repos.examination.saveMarks).toHaveBeenCalledWith(expect.objectContaining({ schoolId: schoolA, actorId: teacherId, examId, data: body }));
+    expect(repos.examination.saveMarks).toHaveBeenCalledWith(expect.objectContaining({ schoolId: schoolA, actorId: teacherId, examId, data: { ...body, marks: [{ ...body.marks[0], absent: false }] } }));
     expect((await mutate(instance, 'put', `/api/examinations/${examId}/marks`).send({ ...body, marks: [{ studentId, score: -1, expectedVersion: 0 }] })).status).toBe(400);
     expect((await mutate(instance, 'put', `/api/examinations/${examId}/marks`).send({ ...body, marks: [{ studentId, score: Infinity, expectedVersion: 0 }] })).status).toBe(400);
     expect((await mutate(instance, 'post', `/api/examinations/${examId}/marks/${markId}/corrections`).send({ expectedVersion: 0, score: 80, reason: 'Synthetic correction' })).status).toBe(403);
@@ -91,10 +91,10 @@ describe('B7 models and deterministic result calculation', () => {
     expect(indexPlan()).toEqual(expect.arrayContaining([expect.objectContaining({ collection: 'examinations' }), expect.objectContaining({ collection: 'marks' })]));
   });
 
-  it('keeps zero distinct from missing marks and calculates weighted-by-points totals without grades', () => {
+  it('keeps zero distinct from missing marks and calculates policy-governed totals', () => {
     const config = { subjects: [{ subjectId: 'math', maxMarks: 100 }, { subjectId: 'science', maxMarks: 50 }] };
     const complete = calculateResult({ config, studentId: 'student', marks: [{ studentId: 'student', subjectId: 'math', score: 82, status: 'SUBMITTED' }, { studentId: 'student', subjectId: 'science', score: 40, status: 'SUBMITTED' }] });
-    expect(complete).toMatchObject({ complete: true, totals: { obtained: '122', maximum: '150', percentage: 81.333333 }, grade: null, passStatus: null });
+    expect(complete).toMatchObject({ complete: true, totals: { obtained: '122', maximum: '150', percentage: 81.33 }, grade: 'A', passStatus: 'PASS' });
     const incomplete = calculateResult({ config, studentId: 'student', marks: [{ studentId: 'student', subjectId: 'math', score: 0, status: 'SUBMITTED' }] });
     expect(incomplete.subjects[0].score).toBe(0);
     expect(incomplete.subjects[1].status).toBe('MISSING');

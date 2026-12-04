@@ -24,7 +24,7 @@ try {
 
 const emailDelivery = createEmailDelivery(config.EMAIL_DELIVERY_MODE);
 const authService = createAuthService({ repository: createMongoAuthRepository(), config, emailDelivery });
-const app = createApp({ origin: config.APP_ORIGIN, logger, isDatabaseReady: databaseReady, authService, secureCookies: config.NODE_ENV === 'production', activationDelivery: emailDelivery, insightPolicy: config.AI_INSIGHT_POLICY_JSON, aiConfig: { provider: config.AI_PROVIDER, model: config.AI_MODEL, timeoutMs: config.AI_TIMEOUT_MS, maxOutputChars: config.AI_MAX_OUTPUT_CHARS, generationLimit: config.AI_GENERATION_LIMIT_PER_MINUTE } });
+const app = createApp({ origin: config.APP_ORIGIN, logger, isDatabaseReady: databaseReady, authService, secureCookies: config.NODE_ENV === 'production', activationDelivery: emailDelivery, academicPolicy: config.ACADEMIC_POLICY_JSON, insightPolicy: config.AI_INSIGHT_POLICY_JSON, aiConfig: { provider: config.AI_PROVIDER, model: config.AI_MODEL, apiKey: config.AI_API_KEY, timeoutMs: config.AI_TIMEOUT_MS, maxOutputChars: config.AI_MAX_OUTPUT_CHARS, maxOutputTokens: config.AI_MAX_OUTPUT_TOKENS, generationLimit: config.AI_GENERATION_LIMIT_PER_MINUTE } });
 const server = app.listen(config.PORT, '0.0.0.0', () => logger.info('Server listening'));
 server.on('error', () => { logger.fatal('Server failed'); process.exit(1); });
 

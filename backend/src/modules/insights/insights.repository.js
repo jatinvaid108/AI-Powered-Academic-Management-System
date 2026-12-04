@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { AcademicClass } from '../academic/class.model.js';
 import { Enrollment } from '../students/enrollment.model.js';
 import { AttendanceRecord } from '../attendance/attendanceRecord.model.js';
+import { AttendanceRegister } from '../attendance/attendanceRegister.model.js';
 import { hasClassTeacherAssignment, hasSubjectTeacherAssignment } from '../academic/teacherAssignment.authorization.js';
 import { AuditEvent } from '../audit/auditEvent.model.js';
 import { AcademicInsight } from './academicInsight.model.js';
@@ -39,7 +40,15 @@ async function buildEvidence({ schoolId, auth, filters, analyticsRepository, pol
   if (!enrollment) return null;
   const analytics = await analyticsRepository.student({ schoolId, auth, filters });
   if (!analytics || analytics.code) return analytics;
-  const attendanceRows = access.classTeacher ? await AttendanceRecord.find({ schoolId, sessionId: filters.sessionId, classId: filters.classId, studentId: filters.studentId, ...(filters.fromDate || filters.toDate ? { dateKey: { ...(filters.fromDate ? { $gte: filters.fromDate } : {}), ...(filters.toDate ? { $lte: filters.toDate } : {}) } } : {}) }, { dateKey: 1, status: 1 }).sort({ dateKey: 1, _id: 1 }).lean() : [];
+  const range = filters.fromDate || filters.toDate ? { dateKey: { ...(filters.fromDate ? { $gte: filters.fromDate } : {}), ...(filters.toDate ? { $lte: filters.toDate } : {}) } } : {};
+  const attendanceRows = access.classTeacher ? await (async () => {
+    const [registers, rows] = await Promise.all([
+      AttendanceRegister.find({ schoolId, sessionId: filters.sessionId, classId: filters.classId, status: { $in: ['SUBMITTED', 'LOCKED'] }, ...range }, { dateKey: 1, expectedEnrollmentIds: 1 }).sort({ dateKey: 1, _id: 1 }).lean(),
+      AttendanceRecord.find({ schoolId, sessionId: filters.sessionId, classId: filters.classId, studentId: filters.studentId, ...range }, { dateKey: 1, status: 1 }).lean(),
+    ]);
+    const statusByDate = new Map(rows.map((row) => [row.dateKey, row.status]));
+    return registers.filter((register) => register.expectedEnrollmentIds.some((enrollmentId) => String(enrollmentId) === String(enrollment._id))).map((register) => ({ dateKey: register.dateKey, status: statusByDate.get(register.dateKey) ?? null }));
+  })() : [];
   const attendance = access.classTeacher ? attendanceIndicators(attendanceRows) : { present: 0, marked: 0, rate: null, consecutiveAbsences: 0 };
   const performance = performanceIndicators(analytics.examinations);
   return { access, enrollment, attendance, performance, scope: { sessionId: filters.sessionId, classId: filters.classId, studentId: filters.studentId, subjectId: filters.subjectId ?? null }, sourceRevisions: sourceRevisions({ attendance, performance, policy }) };
@@ -60,7 +69,11 @@ export function createInsightsRepository({ analyticsRepository, aiProvider, poli
       if (!built || built.code) return built;
       const candidates = observationsFor({ attendance: built.attendance, performance: built.performance, policy, subjectId: filters.subjectId });
       if (!built.access.classTeacher) candidates.splice(0, candidates.length, ...candidates.filter((candidate) => candidate.kind === 'PERFORMANCE_TREND'));
-      if (!candidates.length) return { status: 'NO_SUPPORTED_OBSERVATIONS', items: [] };
+      if (!candidates.length) {
+        const insufficientAttendance = built.access.classTeacher && built.attendance.marked < (policy.rules.minimumMarkedDays ?? 1);
+        const insufficientComparison = Boolean(filters.subjectId) && built.performance.comparableExaminations < (policy.rules.minimumComparableExaminations ?? 2);
+        return { status: insufficientAttendance || insufficientComparison ? 'INSUFFICIENT_EVIDENCE' : 'NO_SUPPORTED_OBSERVATIONS', items: [] };
+      }
       // A personalized remark is a separate reviewable draft, never a replacement for the deterministic observations.
       if (aiProvider.provider !== 'disabled') candidates.push({ kind: 'REMARK', subjectId: filters.subjectId ?? null, evidence: { ...(built.access.classTeacher ? { attendance: built.attendance } : {}), performance: built.performance } });
       const items = [];

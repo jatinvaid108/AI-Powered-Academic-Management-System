@@ -1,5 +1,11 @@
 # Classwise backend foundation
 
+## D1 hosted beta preparation (2026-12-06)
+
+The deployment handoff is in [`docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) §12. Render uses Root Directory `backend`, Build Command `npm ci`, Start Command `npm start`, Node `24.23.0`, Free Web Service and Health Check Path `/api/health`. The service already binds `0.0.0.0` on the Render-provided `PORT`; production config validation, MongoDB readiness and graceful shutdown are enabled. Configure private variables in Render only; do not commit any `.env*` files, including `.env.example`.
+
+Hosted auth relies on the Netlify `/api` proxy and needs a real smoke test for separate Set-Cookie forwarding, exact Origin, CSRF header visibility, refresh, logout and no-store caching. Express proxy trust remains disabled pending verification; the process-local rate limiter is not a distributed or per-user quota. Gmail API delivery is not implemented yet. Keep hosted email disabled until the next dedicated implementation; SMTP remains for local development only. Do not use the guarded index script for production; follow the owner-run Atlas procedure in the deployment guide.
+
 ## F6.1 offline security review (2026-12-06)
 
 The backend route review found no verified contract/security defect requiring a code change. Protected writes use exact-Origin and CSRF checks; role checks sit on the API routes; tenant scope is taken from the authenticated principal and supplied to tenant-scoped repository queries. Teacher attendance, examination and report access have assignment checks; official report issuance and mark corrections are School-Admin-only. Existing regression suites passed in this review. These source and isolated-test results do not establish live database indexes/transactions, hosted proxy behavior, SMTP delivery, or Gemini account access. Rate limiting remains process-local and proxy trust remains disabled pending deployment validation. See `docs/IMPLEMENTATION_PLAN.md` §9.12 for the owner-assisted F6.2 checklist and the credential-rotation prerequisite.

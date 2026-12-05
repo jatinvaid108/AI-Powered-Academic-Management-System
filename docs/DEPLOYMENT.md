@@ -165,7 +165,10 @@ Vite exposes variables prefixed `VITE_` in the browser bundle. No database URI, 
 | `AI_API_KEY` | Conditional, secret | Free-tier API credential if external AI enabled |
 | `LOG_LEVEL` | Optional | Proposed `info`; redaction required |
 | `APP_ENV` | Proposed | `demo`, `development` or `test`; explicit safety guard for seeds |
-| Email provider variables | Conditional, secret | Only after approved recovery/activation delivery mechanism |
+| `EMAIL_PROVIDER` | Optional | `disabled` (default), `mock`, or `smtp`; hosted deployment should use the approved Gmail API adapter rather than local Gmail SMTP |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | Conditional, secret | Required only for local `EMAIL_PROVIDER=smtp`; credentials stay backend-only |
+| `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS` | Conditional | Sender identity required for SMTP |
+| `SMTP_TIMEOUT_MS` | Optional | Bounded SMTP connection/greeting/socket timeout (default 10 seconds) |
 
 Any refresh-token secret, issuer/audience, expiry, CSRF or recovery settings depend on approved authentication lifecycle. Do not invent these as confirmed. Use `APP_ORIGIN` for strict browser origin validation, including same-origin proxy mode. Validate required variables at startup; do not echo values in errors. AI may be disabled without crashing otherwise valid core services.
 
@@ -392,7 +395,7 @@ Instructions:
 
 Do not configure Gemini until owner-authorized B10.2. In Render's server-only environment settings set `AI_PROVIDER=gemini`, `AI_MODEL=gemini-3.8-flash`, and a private `AI_API_KEY`; retain bounded `AI_TIMEOUT_MS`, `AI_MAX_OUTPUT_CHARS`, `AI_MAX_OUTPUT_TOKENS`, and `AI_GENERATION_LIMIT_PER_MINUTE`. Never set an AI key in Netlify or any `VITE_*` value. `ACADEMIC_POLICY_JSON` and `AI_INSIGHT_POLICY_JSON` are optional validated server-only overrides; their approved B10.1 defaults apply when omitted. Before enabling: review current Gemini free-tier and data-use terms, use synthetic allowlisted indicators only, set a low request limit, and verify provider errors fail without disrupting core academic routes.
 
-The current disabled email delivery remains the safe account activation/recovery default. For the college demonstration, use an owner-approved transactional-email provider configured only on the server, delivering an HTTPS single-use opaque token link; do not return, log, store in audit text, or manually paste raw activation/recovery tokens through ordinary APIs. Verify real delivery, expiry, revocation, resend and disabled-account handling only in the owner-authorized isolated test environment.
+Email delivery supports disabled/mock modes and a Nodemailer SMTP adapter for local development. SMTP uses `APP_ORIGIN` to generate HTTPS activation/recovery links and must not expose, log or audit raw tokens. SMTP connectivity and actual message delivery remain unverified until the owner runs the safe procedures in `backend/README.md`; the latter requires separate authorization because it sends an email. Before Render deployment, replace the SMTP transport with the planned provider-independent Gmail API adapter and verify hosted delivery, expiry, revocation and reissue in an owner-authorized isolated environment.
 
 ## 18. Official references
 

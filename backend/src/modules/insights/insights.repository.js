@@ -3,7 +3,7 @@ import { AcademicClass } from '../academic/class.model.js';
 import { Enrollment } from '../students/enrollment.model.js';
 import { AttendanceRecord } from '../attendance/attendanceRecord.model.js';
 import { AttendanceRegister } from '../attendance/attendanceRegister.model.js';
-import { hasClassTeacherAssignment, hasSubjectTeacherAssignment } from '../academic/teacherAssignment.authorization.js';
+import { effectiveAssignmentDateRanges, findClassTeacherAssignments, hasSubjectTeacherAssignment } from '../academic/teacherAssignment.authorization.js';
 import { AuditEvent } from '../audit/auditEvent.model.js';
 import { AcademicInsight } from './academicInsight.model.js';
 import { attendanceIndicators, evidenceFingerprint, observationsFor, performanceIndicators, policyConfigured } from './academicIndicators.service.js';
@@ -11,6 +11,7 @@ import { AiProviderError } from './aiProvider.adapter.js';
 
 const denied = { code: 'FORBIDDEN' };
 const conflict = (code) => ({ code });
+const includesAttendanceEvidence = (item) => item.kind === 'ATTENDANCE_CONCERN' || item.indicators?.attendance != null;
 const today = () => new Date().toISOString().slice(0, 10);
 const id = (value) => new mongoose.Types.ObjectId(value);
 const sourceRevisions = ({ attendance, performance, policy }) => [
@@ -23,11 +24,12 @@ const sourceRevisions = ({ attendance, performance, policy }) => [
 async function authorization({ schoolId, auth, filters }) {
   const academicClass = await AcademicClass.findOne({ _id: filters.classId, schoolId, sessionId: filters.sessionId }).lean();
   if (!academicClass) return null;
-  if (auth.user.role === 'SCHOOL_ADMIN') return { academicClass, classTeacher: true };
+  if (auth.user.role === 'SCHOOL_ADMIN') return { academicClass, classTeacher: true, unrestrictedAttendance: true };
   if (auth.user.role !== 'TEACHER') return denied;
   const dateKey = filters.toDate ?? today();
   const common = { schoolId, teacherId: auth.user._id, sessionId: filters.sessionId, classId: filters.classId, dateKey };
-  if (await hasClassTeacherAssignment(common)) return { academicClass, classTeacher: true };
+  const classAssignments = await findClassTeacherAssignments(common);
+  if (classAssignments.length) return { academicClass, classTeacher: true, classAssignments };
   // Subject teachers may only work with a selected assigned subject and never see attendance-only observations.
   if (!filters.subjectId || !await hasSubjectTeacherAssignment({ ...common, subjectId: filters.subjectId })) return denied;
   return { academicClass, classTeacher: false };
@@ -40,8 +42,14 @@ async function buildEvidence({ schoolId, auth, filters, analyticsRepository, pol
   if (!enrollment) return null;
   const analytics = await analyticsRepository.student({ schoolId, auth, filters });
   if (!analytics || analytics.code) return analytics;
-  const range = filters.fromDate || filters.toDate ? { dateKey: { ...(filters.fromDate ? { $gte: filters.fromDate } : {}), ...(filters.toDate ? { $lte: filters.toDate } : {}) } } : {};
-  const attendanceRows = access.classTeacher ? await (async () => {
+  const dateKey = filters.toDate ?? today();
+  const dateRanges = access.classTeacher && !access.unrestrictedAttendance
+    ? effectiveAssignmentDateRanges(access.classAssignments, { fromDate: filters.fromDate, toDate: dateKey })
+    : null;
+  const range = dateRanges
+    ? (dateRanges.length ? { $or: dateRanges } : null)
+    : filters.fromDate || filters.toDate ? { dateKey: { ...(filters.fromDate ? { $gte: filters.fromDate } : {}), ...(filters.toDate ? { $lte: filters.toDate } : {}) } } : {};
+  const attendanceRows = access.classTeacher && range ? await (async () => {
     const [registers, rows] = await Promise.all([
       AttendanceRegister.find({ schoolId, sessionId: filters.sessionId, classId: filters.classId, status: { $in: ['SUBMITTED', 'LOCKED'] }, ...range }, { dateKey: 1, expectedEnrollmentIds: 1 }).sort({ dateKey: 1, _id: 1 }).lean(),
       AttendanceRecord.find({ schoolId, sessionId: filters.sessionId, classId: filters.classId, studentId: filters.studentId, ...range }, { dateKey: 1, status: 1 }).lean(),
@@ -112,7 +120,7 @@ export function createInsightsRepository({ analyticsRepository, aiProvider, poli
       if (auth.user.role === 'TEACHER') {
         items = (await Promise.all(items.map(async (item) => {
           const access = await authorization({ schoolId, auth, filters: { sessionId: String(item.sessionId), classId: String(item.classId), studentId: String(item.studentId), subjectId: item.subjectId ? String(item.subjectId) : undefined, toDate: item.evidencePeriod?.toDate ?? undefined } });
-          const permitted = access && !access.code && (access.classTeacher || Boolean(item.subjectId));
+          const permitted = access && !access.code && (access.classTeacher || (Boolean(item.subjectId) && !includesAttendanceEvidence(item)));
           return permitted ? item : null;
         }))).filter(Boolean);
       }
@@ -123,7 +131,7 @@ export function createInsightsRepository({ analyticsRepository, aiProvider, poli
       const item = await AcademicInsight.findOne({ _id: insightId, schoolId }).lean(); if (!item) return null;
       if (auth.user.role === 'SCHOOL_ADMIN') return serialise(item);
       const access = await authorization({ schoolId, auth, filters: { sessionId: String(item.sessionId), classId: String(item.classId), studentId: String(item.studentId), subjectId: item.subjectId ? String(item.subjectId) : undefined, toDate: item.evidencePeriod?.toDate ?? undefined } });
-      if (!access || access.code || (!access.classTeacher && !item.subjectId)) return denied;
+      if (!access || access.code || (!access.classTeacher && (!item.subjectId || includesAttendanceEvidence(item)))) return denied;
       return serialise(item);
     },
     async review({ schoolId, auth, actorId, id: insightId, action, text }) {

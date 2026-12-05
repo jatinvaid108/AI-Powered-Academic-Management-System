@@ -13,13 +13,17 @@ function serialize(name, value, { httpOnly = false, secure = false, maxAge = 0, 
 export function setSessionCookies(res, { accessToken, refreshToken, csrfToken, secure }) {
   res.append('Set-Cookie', serialize(accessCookie, accessToken, { httpOnly: true, secure, maxAge: 900, path: '/api' }));
   res.append('Set-Cookie', serialize(refreshCookie, refreshToken, { httpOnly: true, secure, maxAge: 7 * 24 * 60 * 60, path: '/api/auth' }));
-  res.append('Set-Cookie', serialize(csrfCookie, csrfToken, { secure, maxAge: 7 * 24 * 60 * 60, path: '/api' }));
+  // The browser UI is served from `/` and must read this intentionally
+  // non-HttpOnly double-submit token to populate X-CSRF-Token. An `/api` path
+  // keeps it out of document.cookie on frontend routes, causing every API
+  // mutation and refresh from the UI to arrive without the matching header.
+  res.append('Set-Cookie', serialize(csrfCookie, csrfToken, { secure, maxAge: 7 * 24 * 60 * 60, path: '/' }));
 }
 
 export function clearSessionCookies(res, { secure }) {
   res.append('Set-Cookie', serialize(accessCookie, '', { httpOnly: true, secure, path: '/api' }));
   res.append('Set-Cookie', serialize(refreshCookie, '', { httpOnly: true, secure, path: '/api/auth' }));
-  res.append('Set-Cookie', serialize(csrfCookie, '', { secure, path: '/api' }));
+  res.append('Set-Cookie', serialize(csrfCookie, '', { secure, path: '/' }));
 }
 
 export const cookieNames = { accessCookie, refreshCookie, csrfCookie };

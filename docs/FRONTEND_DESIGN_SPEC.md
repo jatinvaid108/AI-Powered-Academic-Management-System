@@ -5,6 +5,8 @@
 **Revision:** 3 December 2026.  
 **Scope:** Landing, Request Demo (including confirmation), Authentication (login), School Admin Dashboard (overview). This document is not application code and does not authorize redesign or new product features.
 
+**F2 owner override (2026-12-05):** The approved F1 design is preserved, but oversized source buttons are intentionally reduced through shared sizes: navigation 42px, hero 50px, dashboard 38px, form submission 46px, small actions 34px. Public header/hero whitespace is reduced accordingly. Historical 100px measurements below describe the Figma source, not the current required implementation. F2 uses existing CSS branding/tokens and extends the dashboard shell for Super Admin without editing Figma. Unsupported marketing claims and inactive destinations are replaced with implemented product content/section links; legal/pricing pages are not invented. Missing mobile layouts are adapted using the same theme.
+
 ## 1. Source of truth and implementation rules
 
 Use this document together with the following exact Figma frames. Values in this document are derived from the inspected frames, not the previously generated UI images or presentation mockups. In particular, do not substitute the bright-blue/purple dashboard images, graduation-cap logo, generic icon-heavy UI, or a different landing-page design.

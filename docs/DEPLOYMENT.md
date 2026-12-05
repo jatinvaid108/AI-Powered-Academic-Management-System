@@ -32,7 +32,7 @@ This file belongs at `ClassWise/docs/DEPLOYMENT.md`. Read the root [AGENTS.md](.
 | Source code | GitHub | Free | Version control, PRs and release commits |
 | AI | External LLM API, provider/model TBD | Approved free tier only, or mock | Human-reviewed insights and remarks |
 | PDF | PDFKit | Open-source | Server-side PDF generation; no external PDF service |
-| Email | Mock or approved HTTPS email provider | Optional/free | Account/recovery/demo-contact delivery only if approved |
+| Email | Gmail API over HTTPS with OAuth 2.0 | Existing Gmail sender account | Same adapter for local development and Render; requires private OAuth credentials |
 | Domains/TLS | Provider subdomains and managed HTTPS | Included | No custom domain purchase required |
 
 Target **₹0 in additional service fees** for development and the college demonstration. This is a conditional budget, not a guarantee of unlimited or production-grade hosting. Existing hardware/internet and any existing development-tool subscriptions are excluded. Do not enable paid infrastructure, custom domains, backup subscriptions, automatic paid credit top-ups or paid AI usage without explicit approval. Review actual account plans, regions and usage controls before provisioning.
@@ -43,7 +43,7 @@ Target **₹0 in additional service fees** for development and the college demon
 | --- | --- | --- |
 | Netlify Free, credit-based plans | 300 credits/month; published meter rates include 15 credits per successful production deploy, 20 credits/GB bandwidth and 2 credits per 10,000 web requests. Older accounts may have legacy terms. [R1–R2] | Monitor credits, use local tests and selective production releases, minimize assets and redundant requests. Free plan cannot purchase additional credits; check exhaustion behavior/dashboard. Proxy traffic also consumes site usage. |
 | Render Free Web Service | Sleeps after 15 minutes without inbound traffic; wake-up may take around a minute. 750 free instance hours per workspace per calendar month. Bandwidth/build quotas and service-initiated traffic limits also apply. [R3] | One service; cold-start UI; no keep-alive scheme to defeat sleep; bounded requests; monitor billing and usage. Do not add payment method or permit overage without approval. |
-| Render filesystem | Runtime files disappear on restart, spin-down or deploy; free services lack persistent disks and shell/one-off job access. Outbound SMTP ports 25/465/587 blocked. [R3] | Persist data only in Atlas; stream PDFs; run controlled admin tools locally; prefer approved HTTPS email API or mock. |
+| Render filesystem | Runtime files disappear on restart, spin-down or deploy; free services lack persistent disks and shell/one-off job access. | Persist data only in Atlas; stream PDFs; run controlled admin tools locally; use approved HTTPS APIs. |
 | Atlas M0 | 512 MB combined data/index space; shared resources and throughput restrictions. Optional backup offerings may cost extra. [R9–R11] | Small synthetic dataset, bounded indexes and pagination, manual encrypted backups, quota monitoring. |
 | LLM provider | Free quotas, processing terms, availability and pricing depend on provider/model/account. | Do not choose a paid API by default. Keep AI optional, rate-limited and mockable; no real student data. |
 
@@ -102,14 +102,14 @@ ClassWise/
   frontend/
     package.json
     package-lock.json
-    .env.example               # sanitized public configuration
+    .env.example               # local sanitized reference; Git ignored
     .env                       # private local file, if needed; Git ignored
     public/
     src/
   backend/
     package.json
     package-lock.json
-    .env.example               # sanitized backend placeholders
+    .env.example               # local sanitized reference; Git ignored
     .env                       # private local secrets; Git ignored
     src/
     tests/
@@ -148,7 +148,7 @@ The following names extend conventions in TECH_STACK.md and DATABASE_DESIGN.md. 
 | `VITE_API_BASE_URL` | `/api` | Public, relative API prefix when proxy approved |
 | `NODE_VERSION` | Selected exact Node 24.x patch | Build runtime; avoid conflicting version files |
 
-Vite exposes variables prefixed `VITE_` in the browser bundle. No database URI, JWT signing key, AI API key or SMTP credential here. API URL is public. Changes to build-time values require a new frontend build/deploy. Do not rely on a local `.env` file being present in the host.
+Vite exposes variables prefixed `VITE_` in the browser bundle. No database URI, JWT signing key, AI API key or Gmail OAuth credential belongs here. API URL is public. Changes to build-time values require a new frontend build/deploy. Do not rely on a local `.env` file being present in the host.
 
 ### 6.2 Backend (Render environment settings)
 
@@ -158,18 +158,23 @@ Vite exposes variables prefixed `VITE_` in the browser bundle. No database URI, 
 | `PORT` | Platform | Use Render-assigned port; do not override unnecessarily |
 | `NODE_VERSION` | Recommended | Selected exact compatible Node 24.x patch |
 | `MONGODB_URI` | Yes, secret | Atlas-generated TLS URI with scoped DB user and correct database |
-| `JWT_SECRET` or approved signing-key variables | Yes, secret | High-entropy key; generated securely, not a sample password |
+| `JWT_SECRET` | Yes, secret | High-entropy key; at least 32 characters, generated privately |
+| `JWT_ISSUER`, `JWT_AUDIENCE` | Defaulted | `classwise-api`, `classwise-web` |
+| `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_SESSION_TTL_DAYS`, `BCRYPT_ROUNDS` | Defaulted | Fixed auth contract `900`, `7`, and `12` |
 | `APP_ORIGIN` | Yes | Exact actual Netlify HTTPS origin (no trailing slash) |
 | `AI_PROVIDER` | Conditional | Approved provider, `mock` or disabled according to adapter contract |
 | `AI_MODEL` | Conditional | Approved model identifier |
 | `AI_API_KEY` | Conditional, secret | Free-tier API credential if external AI enabled |
 | `LOG_LEVEL` | Optional | Proposed `info`; redaction required |
-| `APP_ENV` | Proposed | `demo`, `development` or `test`; explicit safety guard for seeds |
-| Email provider variables | Conditional, secret | Only after approved recovery/activation delivery mechanism |
+| `APP_ENV` | Yes | `demo`, `development` or `test`; explicit safety guard for seeds |
+| `EMAIL_PROVIDER` | Optional | `disabled` (default), `mock`, or `gmail`; `gmail` is the only network delivery provider |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Conditional, secret | Required when `EMAIL_PROVIDER=gmail`; backend only |
+| `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS` | Conditional | Sender display name and Gmail-authorized sender address |
+| `EMAIL_TIMEOUT_MS` | Optional | Bounded OAuth and Gmail API request timeout (default 10 seconds; 1–30 seconds) |
 
-Any refresh-token secret, issuer/audience, expiry, CSRF or recovery settings depend on approved authentication lifecycle. Do not invent these as confirmed. Use `APP_ORIGIN` for strict browser origin validation, including same-origin proxy mode. Validate required variables at startup; do not echo values in errors. AI may be disabled without crashing otherwise valid core services.
+For local development, the required base settings are `NODE_ENV`, `APP_ENV`, `APP_ORIGIN`, `MONGODB_URI`, and `JWT_SECRET`; `PORT`, JWT issuer/audience, token TTLs, bcrypt rounds, log level and email timeout have validated defaults. To enable Gmail locally or on Render, additionally set `EMAIL_PROVIDER=gmail`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `EMAIL_FROM_NAME`, and `EMAIL_FROM_ADDRESS`. `EMAIL_TIMEOUT_MS` is optional and defaults to 10000. Never place these credentials in frontend variables. Use `APP_ORIGIN` for strict browser origin validation, including same-origin proxy mode. Validate required variables at startup; do not echo values in errors. AI may be disabled without crashing otherwise valid core services.
 
-During Phase 1, create or update the root `.gitignore` before installing dependencies or creating local environment files. Preserve existing ignore rules. Maintain separate `frontend/.env.example` and `backend/.env.example` with safe placeholders; prepare these examples, `.gitignore`, manifests and lockfiles for the owner to commit. Never overwrite an existing private `.env` without explicit permission. Ignore real `.env`, `.env.*` (except `.env.example`), dependency directories, build outputs, private key files, dumps, generated report-card PDFs and temporary logs. Scope generated-artifact rules so legitimate source assets and test fixtures remain trackable. Never ignore required lockfiles.
+Ignore every `.env` and `.env.*` file, including `.env.example`; no environment file is committed. Preserve local examples as sanitized references and use this document as the deploy-time variable inventory. Never overwrite an existing private `.env` without explicit permission. Ignore dependency directories, build outputs, private key files, dumps, generated report-card PDFs and temporary logs. Scope generated-artifact rules so legitimate source assets and test fixtures remain trackable. Never ignore required lockfiles.
 
 Inspect ignore patterns with non-Git file tools and ask the owner to verify actual ignore/tracking/staging status manually before commits. `.gitignore` does not remove previously tracked secrets. Do not execute Git verification commands yourself without explicit permission. Never paste secrets into AI prompts, Git issues, README, deployment screenshots or client code. Store secrets in host dashboard or approved local secret storage. If leaked, revoke/rotate immediately, audit access and invalidate affected sessions; deleting the file alone is insufficient.
 
@@ -291,7 +296,9 @@ PDFKit runs inside the authorized backend request. Render's filesystem is epheme
 
 ### 11.3 Email and recovery
 
-Nodemailer is free, but Render Free blocks common outbound SMTP ports 25, 465 and 587 (R3). Do not assume ordinary SMTP delivery works. If email becomes necessary, select an approved free HTTPS transactional email API, verify sender and quotas, store credentials on backend, and handle delivery failures without exposing recovery tokens. Until then, use a mock/local mail sink and clearly mark unavailable hosted recovery/invitation features. Do not bypass password security or claim email delivery is configured. Confirm secure initial staff account provisioning and recovery before real usage.
+Transactional email uses the Gmail API over HTTPS in both local development and Render. OAuth requests only `https://www.googleapis.com/auth/gmail.send`; the backend does not request inbox read, modify or settings permissions. The adapter builds UTF-8 multipart MIME from existing Classwise templates, caches access tokens in memory and coalesces concurrent refreshes. It retries an OAuth token request once for explicit 429/5xx responses, but never retries a Gmail send because a timeout can occur after acceptance and a retry could duplicate the message. `activation.delivered: true` means Gmail accepted the message for processing; it does not confirm inbox delivery. Use `disabled` until owner-run connectivity and synthetic email checks have passed. Do not bypass password security or claim email delivery is configured before those checks.
+
+Google OAuth External consent screens in **Testing** issue refresh tokens that expire after seven days when requesting Gmail scopes. Before persistent hosted use, the owner must move the consent screen to **In production** and complete any verification Google requires for the requested Gmail scope, then generate/configure a refresh token under the resulting consent configuration. If the project must remain in Testing, expect to reauthorize and replace the Render refresh token at least every seven days. Keep the sender account active, retain the exact Gmail Send scope, and rotate/revoke credentials if exposed. Google documents the seven-day behavior in [OAuth 2.0 refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration) and Gmail scope review in [Gmail API scopes](https://developers.google.com/workspace/gmail/api/auth/scopes).
 
 ## 12. Release process and CI/CD
 
@@ -357,7 +364,7 @@ A checked item must reflect an actual observed test or setting, not a design cla
 | API proxy timeout / 502 / 504 | Test direct readiness, cold start, bounded request duration; don't blindly repeat writes |
 | PDF fails or returns HTML | Verify authorization, snapshot, font assets, response content type, API route and proxy time budget |
 | AI unavailable | Check enabled mode, key, model, quota, timeout and output validation; use clear disabled/mock state; core app unaffected |
-| Email not sent | Free Render SMTP restriction; approved HTTPS adapter or mock; confirm sender/quota |
+| Email not accepted | Check `EMAIL_PROVIDER`, sender identity, OAuth consent status, refresh token validity, Gmail API quota and timeout; inspect Gmail Sent before retrying an ambiguous test |
 | Data missing after restart | Verify DB name and persistent Atlas writes; never depend on local files or startup seed |
 | Quota exhausted | Stop unnecessary deploys/traffic, inspect usage, wait for documented reset or obtain explicit approval for alternative; no automatic paid upgrade |
 
@@ -374,7 +381,7 @@ Maintain compatible API/database changes and avoid destructive migrations. Befor
 | Separate packages, `main`, Node 24 patched runtime, proxy and health endpoint | Proposed defaults; validate against actual repository |
 | Exact service names, URLs, region, provider accounts and repository | Unknown until owner provisions/authorizes |
 | JWT/cookie, session renewal/revocation, recovery, CSRF details | Still open; must approve and verify |
-| AI provider/model and email delivery provider | Not finalized; optional/mock until approved |
+| AI provider/model | Optional; provider settings and quotas require owner review |
 | Real-school hosting, retention, backups/SLA, custom domain | Outside current synthetic demo scope |
 
 Instructions:
@@ -388,9 +395,149 @@ Instructions:
 7. Update documentation and verified progress in `docs/IMPLEMENTATION_PLAN.md` when an approved setting or task changes. Work only on the authorized phase and stop for owner approval before the next. Final hosted deployment is Phase 12; earlier provisioning requires separate explicit approval. If deployment is not authorized or a service/credential is unavailable, report the blocker and deliver locally verified work without marking deployment complete.
 8. This revision synchronizes deployment documentation with the existing project decisions; it creates no application source, live configuration or cloud resources.
 
+## 17.1 B10.1 private Gemini configuration
+
+Do not configure Gemini until owner-authorized B10.2. In Render's server-only environment settings set `AI_PROVIDER=gemini`, `AI_MODEL=gemini-3.8-flash`, and a private `AI_API_KEY`; retain bounded `AI_TIMEOUT_MS`, `AI_MAX_OUTPUT_CHARS`, `AI_MAX_OUTPUT_TOKENS`, and `AI_GENERATION_LIMIT_PER_MINUTE`. Never set an AI key in Netlify or any `VITE_*` value. `ACADEMIC_POLICY_JSON` and `AI_INSIGHT_POLICY_JSON` are optional validated server-only overrides; their approved B10.1 defaults apply when omitted. Before enabling: review current Gemini free-tier and data-use terms, use synthetic allowlisted indicators only, set a low request limit, and verify provider errors fail without disrupting core academic routes.
+
+Email delivery supports disabled/mock modes and Gmail API delivery for local and hosted environments. `APP_ORIGIN` supplies activation/recovery links and raw tokens must not be exposed, logged or audited. Gmail API acceptance does not prove inbox delivery.
+
+## 12. D1 hosted beta deployment preparation (2026-12-06)
+
+This section records the owner's current decision to deploy a hosted beta using Netlify Free, Render Free, the existing Atlas cluster, Gmail API delivery, and the existing Gemini integration. It supersedes older draft statements that treated deployment as unapproved or `.env.example` files as commit candidates. This is preparation only: no host, database, Google account, email, Gemini call, or deployment was accessed. The Netlify proxy design is proposed and requires hosted verification.
+
+### 12.1 Runtime and configuration files
+
+- Both packages declare Node `>=24 <25`; the backend has `npm start` and the frontend `npm run build`. Existing project handoff records Node 24.23.0/npm 11.21.3. Use Node 24.23.0 in both dashboards and retain the existing lockfiles with `npm ci`.
+- Backend already listens on `0.0.0.0` using validated `PORT` (Render supplies it), exposes `GET /api/health` with 200 only when MongoDB is ready and 503 otherwise, disables automatic Mongoose indexes, validates required production configuration without printing values, exits safely if initial MongoDB connection fails, and closes server/database on termination.
+- Existing production cookie configuration uses Secure, HttpOnly access/refresh cookies, `SameSite=Strict`, host-only cookies, and a readable root-path CSRF double-submit cookie. Auth responses are `private, no-store`; health is `no-store`. Exact `Origin` is checked against `APP_ORIGIN`; protected writes validate the CSRF header. Keep these controls unchanged.
+- Express proxy trust remains disabled. Do not set `trust proxy=true` or trust arbitrary `X-Forwarded-*` values. The process-local rate limiter remains enabled; behind Netlify/Render, effective client-IP attribution and per-instance limits must be measured on the hosted path before selecting a trusted proxy hop strategy. This is a known beta limitation; never relax limits to address it.
+- Root `.gitignore` ignores `.env` and `.env.*`, including `.env.example`; local files are preserved. Do not commit any environment file. To check local rules, owner may run `git check-ignore frontend/.env frontend/.env.example backend/.env backend/.env.example` and confirm every listed path is ignored. To find previously tracked environment filenames without displaying file contents, run `git ls-files --cached -- frontend/.env frontend/.env.example backend/.env backend/.env.example`; for each returned path, owner runs `git rm --cached -- <path>` and commits that removal. If any real credential was ever tracked or exposed, rotate it; untracking alone does not revoke it. These are owner-run commands; Codex must not run Git.
+
+### 12.2 Render dashboard settings
+
+Create a **Web Service** from the owner-selected GitHub repository only after owner branch preparation. Set:
+
+| Render field | Value |
+| --- | --- |
+| Root Directory | `backend` |
+| Runtime | Node |
+| Branch | `main` after owner merges the reviewed deployment branch |
+| Build Command | `npm ci` |
+| Start Command | `npm start` |
+| Instance Type | Free |
+| Health Check Path | `/api/health` |
+| Auto-Deploy | On commit to `main`, only after the owner approves the connected repository/deploy workflow |
+| Environment | `NODE_VERSION=24.23.0`, `NODE_ENV=production`, `APP_ENV=demo`; Render-managed `PORT` (do not override) |
+
+Set the private backend variables from §12.4 in Render's Environment page. `APP_ORIGIN` must be the exact assigned Netlify HTTPS origin, no trailing slash. For the requested existing Gemini integration, set `AI_PROVIDER=gemini`, `AI_MODEL=gemini-3.8-flash` (or the owner-confirmed model from its existing configuration), and `AI_API_KEY` privately; no Gemini call is made by this preparation. Set the Gmail API variables privately only after owner-run OAuth connectivity and synthetic send checks; use `EMAIL_PROVIDER=disabled` until then. Do not set an unverified proxy-trust variable. Render Free can sleep, restart, and has no persistent disk or shell/one-off jobs; use Atlas for persistence and stream PDFs.
+
+### 12.3 Netlify dashboard and routing settings
+
+Connect the same repository in Netlify. The root `netlify.toml` configures the frontend base, `npm run build`, `dist` publish directory, Node 24.23.0, public `VITE_API_BASE_URL=/api`, `/api/*` proxy first, and the SPA `/*` fallback second. Build configuration fields are therefore taken from the file; verify the dashboard has not overridden them. Use the production branch `main` after owner merge. Deploy previews must not receive backend secrets or production data access.
+
+Before the first deploy, replace the placeholder API host in `netlify.toml` with the actual Render `https://<service>.onrender.com` hostname, preserving `/api/:splat`; the API prefix must be retained on both sides. Ensure Netlify publishes from `frontend/dist`. Add no frontend secrets. The Vite mock-mode guard rejects `VITE_ENABLE_MOCK_API=true` during production builds; leave it unset/false in Netlify.
+
+Proxy flow expected by the centralized API client:
+
+1. Browser calls same-origin `/api/...` with `credentials: include`, sends browser `Origin: <Netlify origin>`, and adds `X-CSRF-Token` from readable `cw_csrf`.
+2. Netlify's status-200 proxy rewrite forwards methods, path/query, body and request headers to Render. Render compares the forwarded browser Origin with exact `APP_ORIGIN`.
+3. Proxy returns API status, response headers and body at the original Netlify origin. The browser accepts host-only cookies for the Netlify site: `cw_access` Path `/api`, `cw_refresh` Path `/api/auth`, and `cw_csrf` Path `/`; multiple `Set-Cookie` headers must remain separate and intact.
+4. Refresh rotates cookies, and logout clears all three through that proxy. API/private responses must remain uncacheable; backend sets `private, no-store` for auth and `no-store` for health. Netlify documents dynamic proxy responses as not cached by default unless caching is requested, but hosted checks must confirm actual `Cache-Control` and `Set-Cookie` behavior.
+
+The `netlify.toml` is a configuration proposal. Netlify documents 200 rewrites to external services and advises that proxy behavior is verified on the real deployment. A local build or config test does not prove cookie forwarding, repeated Set-Cookie preservation, Origin forwarding, CSRF visibility, refresh/logout, error status, or private caching. Do not call the architecture verified until the hosted smoke tests pass.
+
+### 12.4 Environment variable reference
+
+All values below are set in the named dashboard, not committed in files. `frontend/.env.example` and `backend/.env.example` are sanitized local references but are ignored by Git under the owner's policy.
+
+| Variable | Where | Requirement / safe value guidance |
+| --- | --- | --- |
+| `NODE_VERSION` | Render and Netlify | `24.23.0` |
+| `NODE_ENV` | Render | `production` |
+| `APP_ENV` | Render | `demo` |
+| `PORT` | Render | Platform supplied; do not set a conflicting value |
+| `APP_ORIGIN` | Render | Exact actual Netlify HTTPS origin, no trailing slash |
+| `MONGODB_URI` | Render secret | Existing Atlas cluster URI with least-privilege DB user and intended database; never share or put in frontend |
+| `JWT_SECRET` | Render secret | Privately generate high-entropy random secret, minimum 32 characters; never reuse a credential |
+| `JWT_ISSUER`, `JWT_AUDIENCE` | Render | Existing defaults `classwise-api`, `classwise-web` unless separately approved |
+| `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_SESSION_TTL_DAYS`, `BCRYPT_ROUNDS` | Render | Existing contract: `900`, `7`, `12` |
+| `EMAIL_PROVIDER` | Render | `gmail` after owner verification; otherwise `disabled` |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Render secrets | Required for Gmail API; private backend credentials |
+| `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME`, `EMAIL_TIMEOUT_MS` | Render vars | Authorized sender address, display name and optional bounded timeout |
+| `AI_PROVIDER` | Render | `gemini` for the requested existing integration |
+| `AI_MODEL`, `AI_API_KEY` | Render | Owner-confirmed model (currently documented example `gemini-3.8-flash`) and private Gemini key |
+| `AI_TIMEOUT_MS`, `AI_MAX_OUTPUT_CHARS`, `AI_MAX_OUTPUT_TOKENS`, `AI_GENERATION_LIMIT_PER_MINUTE` | Render | Existing bounded defaults; retain unless reviewed |
+| `LOG_LEVEL` | Render | `info` recommended |
+| `VITE_API_BASE_URL` | Netlify | `/api` (public) |
+| `VITE_ENABLE_MOCK_API` | Netlify | unset or `false`; production guard rejects `true` |
+
+Other approved policy variables in `backend/src/config/env.js` are `ACADEMIC_POLICY_JSON` and `AI_INSIGHT_POLICY_JSON`; normally leave blank to use versioned code defaults. Do not set unrecognized variables as a workaround. Render should not receive frontend-only variables, and Netlify must never receive backend secrets.
+
+### 12.5 Gmail API implementation and owner verification
+
+`backend/src/modules/auth/emailDelivery.js` uses Node's native `fetch`, the OAuth refresh-token grant and Gmail `users.messages.send` endpoint. It requests only `https://www.googleapis.com/auth/gmail.send`; the one-time owner OAuth setup must also have used this scope. Gmail OAuth credentials and access tokens remain server-side. The adapter creates UTF-8 `multipart/alternative` MIME messages from the existing activation/recovery templates and base64url encodes them. Its tests mock all HTTP requests. Implementation did not perform OAuth exchanges, send messages, access MongoDB, or change deployment settings.
+
+The owner can check OAuth connectivity without MongoDB or sending a message from `backend/`:
+
+```powershell
+node --env-file-if-exists=.env scripts/gmail-connectivity.js
+```
+
+This exchanges the configured refresh token for an access token, so run it only when ready to make an external OAuth request. To test one synthetic message, first authorize the send and use an owner-controlled inbox:
+
+```powershell
+$env:GMAIL_TEST_RECIPIENT = 'owner-controlled-inbox@example.com'
+node --env-file-if-exists=.env scripts/gmail-test-email.js
+Remove-Item Env:GMAIL_TEST_RECIPIENT
+```
+
+The test message is synthetic and uses no MongoDB records. A successful result reports Gmail API acceptance, not confirmed delivery. If the outcome is unknown, inspect Gmail Sent before retrying to prevent duplicates.
+
+For persistent Render access, inspect the OAuth consent screen status. External projects in Testing have seven-day Gmail-scope refresh token expiry. Move to In production and complete applicable Google verification, then create a fresh refresh token and privately update Render; alternatively reauthorize and rotate the Render token at least every seven days while Testing remains selected. See [Google OAuth refresh token expiration](https://developers.google.com/identity/protocols/oauth2#expiration) and [Gmail API scopes](https://developers.google.com/workspace/gmail/api/auth/scopes).
+
+Owner Google Cloud Console setup when ready:
+
+1. Create/select a dedicated Google Cloud project. Enable **Gmail API** in APIs & Services → Library.
+2. Configure Google Auth Platform / OAuth consent screen with app name `Classwise`, owner support/contact details, user type appropriate to the sender account, and the Gmail scope `https://www.googleapis.com/auth/gmail.send`. Add the owner-controlled sending Gmail account as a test user while status is Testing.
+3. APIs & Services → Credentials → Create Credentials → OAuth client ID → **Web application**. The proposed redirect URI for the owner-operated local-only token bootstrap is exactly `http://localhost:5000/oauth2callback`; the next implementation task must provide that one-time callback safely before the owner registers or uses it. Do not add a deployed public callback, use a browser/frontend credential, or expose the client secret. No OAuth Playground shortcut until separately reviewed.
+4. Run an owner-operated OAuth consent with `access_type=offline` and explicit consent to obtain one refresh token; do not print or paste it into chat. Put client ID, client secret, refresh token, exact registered redirect URI, sender address/name in Render settings only. Restrict account access and rotate/revoke credentials if exposed.
+5. OAuth apps in External + Testing status have refresh tokens that expire after 7 days when using Gmail scopes. Plan for reauthorization or move to an appropriately configured/published app and complete any Google verification/policy requirements before relying on durable beta delivery. Moving an app to production may trigger verification requirements; do not infer approval from status alone. No external account or credentials are created as part of this preparation.
+
+Google references: [Gmail API scopes](https://developers.google.com/workspace/gmail/api/auth/scopes), [Gmail API server-side authorization](https://developers.google.com/workspace/gmail/api/auth/web-server), [OAuth refresh-token behavior](https://developers.google.com/identity/protocols/oauth2#expiration).
+
+### 12.6 Atlas network, index and preservation procedure
+
+Owner-run only; no database connection or write was made here.
+
+1. In the Render service dashboard, inspect Connect → Outbound and obtain the current region's listed ranges. Render uses shared regional outbound ranges unless a paid dedicated-IP add-on is enabled; do not buy one for this free-tier task. In Atlas Network Access, add only the Render published CIDR ranges if the owner accepts their shared breadth and confirms current values. If this is not acceptable under the Atlas security policy, connectivity is blocked pending an owner-approved alternative. Never use `0.0.0.0/0` as a default. Confirm TLS, credential rotation and least-privilege database-user scope before allowing access.
+2. From an owner-controlled trusted workstation, run `node scripts/initialize-indexes.js` in offline mode to display expected definitions. For a read-only comparison against the exact target, configure `MONGODB_URI` privately plus `APP_ENV=demo` and run `node scripts/initialize-indexes.js --inspect <exact-database-name>` from `backend/`. It verifies the URI's selected database name, reads planned collections' indexes, and prints expected and current index definitions only. Also record the existing Super Admin count/status and collection counts using an approved DB client without exporting personal data. Do not print credentials.
+3. Check for duplicate values that would conflict with any missing unique index before creating it. Review current data and indexes first; never drop/rebuild indexes or remove records automatically.
+4. The index script's default mode prints the plan without connecting. Its inspect mode is read-only. For an approved exact demo database, its production write mode requires all of: `APP_ENV=demo`, `NODE_ENV=production`, `CONFIRM_INDEX_TARGET` set privately to the exact database name, and invocation `node scripts/initialize-indexes.js --apply-production demo <exact-database-name> <same-database-name>`. Before running it, review the inspect output, resolve duplicate data that conflicts with unique indexes using an owner-approved data repair, take an encrypted backup, and explicitly authorize index creation. It calls additive/idempotent `createIndex`; it never drops indexes or deletes documents. A failure may leave earlier indexes created; inspect state and correct conflicts before retrying. Verify definitions afterward. Keep `MONGODB_URI` and the confirmation variable private. No database connection or index operation was performed in D1.
+5. Preserve the existing Super Admin and all database records. Do not reseed, reset, drop collections, run demo seed scripts, change identity/email uniqueness, or replace the initial administrator. Take an encrypted owner-managed backup before approved index writes and define restore/forward-fix action; do not assume M0 provides backup guarantees.
+
+### 12.7 Owner branch preparation, deployment order and smoke checks
+
+Owner-only Git preparation (no Git commands were run): from a clean, current `main`, the owner may create `deploy/d1-hosted-beta`, add only reviewed deployment/code/docs files explicitly, commit, push that branch and open a PR back to `main`. Review every staged filename and diff locally; do not use broad `git add .`. Before commit, confirm all `.env*` files (including examples) are ignored, none are tracked/staged, and no secrets/dumps are present. Merge only after the owner review and checks; connect host auto-deploy to `main` only after that. Never include `.env`, `.env.*`, `.env.example`, credentials or database dumps. Replace the API hostname placeholder before merge. All Git/GitHub operations are owner-run; Codex does not run them.
+
+Deployment order after code review: (1) owner resolves previously reported Atlas credential exposure by revoking/rotating the credential; (2) owner confirms Atlas network policy, database identity, current records and index inventory; (3) owner configures Render service/environment and confirms a successful `/api/health`; (4) owner implements Gmail API adapter before setting email provider to Gmail API, or keeps email disabled; (5) owner sets actual Render hostname in `netlify.toml`, Netlify public build variables and exact Render `APP_ORIGIN`; (6) owner merges and triggers frontend/backend deploys; (7) run hosted smoke checks with synthetic staff/test inboxes only.
+
+Post-deploy checks:
+
+- Open `https://<render-host>/api/health`: ready is 200; after cold start allow wake-up time. Confirm no configuration/DB detail is returned. Check Render logs for startup success without secrets.
+- Open Netlify deep routes directly (for example `/login` and `/app`) and confirm SPA fallback returns the application; `/api/health` must return backend JSON, not `index.html`.
+- In browser DevTools Network/Application, without copying cookie values: login response has separate Set-Cookie headers and no token JSON; browser stores host-only Secure cookies with expected paths and SameSite; `/api/auth/me` restores session; a mutation sends Origin and `X-CSRF-Token`; expired access triggers one refresh and works; logout clears cookies; login/refresh/logout and authenticated JSON/PDF responses have `Cache-Control: private, no-store` (health no-store). Confirm wrong Origin and missing/wrong CSRF are rejected.
+- Verify no mock API/sample data is active in production. Use synthetic accounts/student records only and check role/tenant denials. Test activation and password recovery with a dedicated synthetic test inbox only after Gmail API implementation and owner approval to send. Confirm delivery failures are never reported as success. Configure the requested Gemini integration privately as listed in §12.4; use only synthetic indicators in any owner-authorized call and confirm quotas/errors fail gracefully.
+- Netlify/Render proxy compatibility remains unverified until these hosted checks pass, including query/body/method, multiple `Set-Cookie`, cookie paths, forwarded Origin, CSRF visibility, refresh/logout and cache headers. If any fails, disable hosted authentication/email as needed and fix before beta use.
+
+### 12.8 Rollback and beta limits
+
+For a bad frontend release, owner selects the prior successful Netlify deploy and restores the matching source/config revision. For backend, owner rolls Render back to the prior known-good deploy. Keep frontend and backend revisions compatible; if a rollback requires a code change, revert/forward-fix through an owner-reviewed branch and merge. No destructive schema rollback: indexes are additive and data-preserving; restore Atlas only through an owner-controlled recovery procedure after assessing writes since backup. Rotate affected secrets if exposure is suspected. Confirm health/auth after rollback.
+
+Beta limitations: Render Free cold starts/restarts, no persistent filesystem/SSH/one-off jobs, in-memory rate limits are per process and proxy IP attribution is unverified, Netlify proxy/cookie behavior is not hosted-verified, Atlas M0 is constrained and not a backup SLA, Gmail API adapter is not implemented, Google test-mode refresh tokens expire in 7 days, external provider quota/verification requirements may apply, Gemini behavior and quotas remain unverified, and comprehensive live integration/accessibility/refinement work is deferred until after the hosted beta as the owner directed. Use synthetic data only. Do not describe the beta as production-grade or process real student records.
+
 ## 18. Official references
 
-Provider references and limits are retained from the original specification (which records a check on 2026-12-04). This synchronization does not independently reverify pricing, limits or provider behavior. Check current official documentation, account-specific plan and region before creating resources.
+Provider references R1–R13 are retained from the original specification (checked 2026-12-04). D1 rechecked relevant Render port, Free-tier/outbound IP behavior, Netlify proxy/cache behavior, and Google OAuth scope/expiry references on 2026-12-06. Check account-specific plan and region before creating resources.
 
 - **R1** Netlify credit-based pricing: https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/
 - **R2** Netlify credit meters: https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/
@@ -405,5 +552,9 @@ Provider references and limits are retained from the original specification (whi
 - **R11** Atlas Free cluster backup offerings: https://www.mongodb.com/docs/atlas/backup/cloud-backup/free-cluster-backup/
 - **R12** Render Node versions and monorepos: https://render.com/docs/node-version ; https://render.com/docs/monorepo-support
 - **R13** Netlify build dependency configuration: https://docs.netlify.com/build/configure-builds/manage-dependencies/
+- **R14** Netlify rewrites/proxies and dynamic proxy caching: https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/ ; https://docs.netlify.com/build/caching/caching-overview/
+- **R15** Render port binding: https://render.com/docs/web-services
+- **R16** Gmail API sending scopes: https://developers.google.com/workspace/gmail/api/auth/scopes
+- **R17** Google server-side OAuth and refresh-token expiry: https://developers.google.com/workspace/gmail/api/auth/web-server ; https://developers.google.com/identity/protocols/oauth2#expiration
 
 **End state:** Netlify hosts the Classwise SPA, Render hosts the authorized Express API and MongoDB Atlas stores persistent academic records. The goal is a secure, demonstrable three-role MVP at zero additional service cost within verified free-tier limits, not an unapproved production launch.

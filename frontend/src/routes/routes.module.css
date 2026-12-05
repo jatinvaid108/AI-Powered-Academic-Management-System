@@ -1,0 +1,18 @@
+.loading,
+.centered {
+  align-content: center;
+  display: grid;
+  justify-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  text-align: center;
+}
+.centered {
+  gap: 12px;
+}
+.centered h1 {
+  font-size: 32px;
+}
+.centered p {
+  color: var(--color-muted);
+}

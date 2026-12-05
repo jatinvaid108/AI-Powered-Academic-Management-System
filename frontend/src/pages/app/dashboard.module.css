@@ -1,0 +1,362 @@
+.dashboard {
+  display: grid;
+  gap: 24px;
+  max-width: 1192px;
+  padding: 32px;
+}
+.dashboardHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+.dashboardHeader h1 {
+  font-size: 32px;
+  line-height: 40px;
+}
+.dashboardHeader p,
+.muted,
+.dataNote {
+  color: var(--color-muted);
+  font-size: 14px;
+  margin-top: 8px;
+}
+.dashboardHeader > div:last-child {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+.dateBadge {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 12px;
+}
+.metricGrid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.statCard {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-12);
+  display: grid;
+  gap: 8px;
+  min-height: 132px;
+  padding: 16px;
+}
+.statCard span {
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.statCard strong {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 45px;
+}
+.statCard small {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.twoColumn {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 3fr) minmax(360px, 2fr);
+}
+.chartCard,
+.insights,
+.activity,
+.exams,
+.placeholder {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-12);
+  padding: 24px;
+}
+.chartCard {
+  display: grid;
+  gap: 12px;
+  min-height: 300px;
+}
+.chartCard header,
+.insights header,
+.activity header {
+  align-items: start;
+  display: flex;
+  justify-content: space-between;
+}
+.chartCard h2,
+.insights h2,
+.activity h2,
+.exams h2 {
+  font-family: var(--font-ui);
+  font-size: 18px;
+}
+.chartCard header p {
+  color: var(--color-muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.chartCard header > span {
+  background: var(--color-canvas);
+  border-radius: var(--radius-6);
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+}
+.chart {
+  display: flex;
+  gap: 12px;
+  height: 190px;
+}
+.axis {
+  color: var(--color-muted);
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  justify-content: space-between;
+  padding-bottom: 22px;
+}
+.bars {
+  align-items: end;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(25% - 1px),
+    var(--color-border) calc(25% - 1px),
+    var(--color-border) 25%
+  );
+  display: flex;
+  flex: 1;
+  gap: clamp(8px, 7%, 50px);
+  height: 168px;
+  justify-content: space-around;
+  position: relative;
+}
+.bars > div {
+  align-items: center;
+  align-self: stretch;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: end;
+  max-width: 58px;
+  padding-top: 8px;
+}
+.bars b {
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+.bars i {
+  background: var(--color-powder-blue);
+  border-radius: 6px 6px 0 0;
+  display: block;
+  min-height: 4px;
+  width: 100%;
+}
+.bars .currentBar {
+  background: var(--color-primary);
+}
+.bars span {
+  color: var(--color-muted);
+  font-size: 11px;
+  margin-top: 7px;
+  white-space: nowrap;
+}
+.legend {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.legend i {
+  background: var(--color-primary);
+  border-radius: 50%;
+  display: inline-block;
+  height: 8px;
+  margin-right: 8px;
+  width: 8px;
+}
+.chartData {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.chartData ul {
+  margin-bottom: 0;
+}
+.insights,
+.exams {
+  display: grid;
+  gap: 12px;
+}
+.insights > p {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.insights > a,
+.activity a,
+.exams > a {
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: auto;
+}
+.activity {
+  display: grid;
+  gap: 8px;
+}
+.activityRow {
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 32px 1fr auto;
+  min-height: 48px;
+}
+.activityRow > i {
+  background: var(--color-powder-blue);
+  border-radius: var(--radius-8);
+  height: 32px;
+  position: relative;
+  width: 32px;
+}
+.activityRow > i::after {
+  background: var(--color-primary);
+  border-radius: 50%;
+  content: '';
+  height: 8px;
+  left: 12px;
+  position: absolute;
+  top: 12px;
+  width: 8px;
+}
+.activityRow div {
+  display: grid;
+  gap: 4px;
+}
+.activityRow strong {
+  font-size: 13px;
+}
+.activityRow span,
+.activityRow time {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.examRow {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+.examRow time {
+  align-items: center;
+  background: var(--color-sand);
+  border-radius: var(--radius-8);
+  display: grid;
+  height: 48px;
+  justify-content: center;
+  width: 48px;
+}
+.examRow time b {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 18px;
+}
+.examRow time span {
+  font-size: 10px;
+  font-weight: 600;
+}
+.examRow div {
+  display: grid;
+  gap: 4px;
+}
+.examRow strong {
+  font-size: 14px;
+}
+.examRow div span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.dataNote {
+  font-size: 12px;
+}
+.loadingGrid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.statSkeleton {
+  height: 132px;
+}
+.placeholder {
+  max-width: 640px;
+}
+.placeholder h1 {
+  font-size: 28px;
+  line-height: 38px;
+}
+.placeholder p {
+  color: var(--color-muted);
+  line-height: 24px;
+  margin-top: 12px;
+}
+@media (max-width: 1199px) {
+  .metricGrid,
+  .loadingGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .twoColumn {
+    grid-template-columns: 1fr;
+  }
+}
+.dashboard {
+  padding: 24px;
+}
+@media (max-width: 767px) {
+  .dashboard {
+    gap: 20px;
+    padding: 24px;
+  }
+  .dashboardHeader {
+    align-items: start;
+    gap: 16px;
+  }
+  .dashboardHeader > div:last-child {
+    align-items: end;
+    flex-direction: column;
+  }
+  .dateBadge {
+    display: none;
+  }
+  .dashboardHeader h1 {
+    font-size: 28px;
+  }
+  .metricGrid,
+  .loadingGrid {
+    gap: 12px;
+    grid-template-columns: 1fr;
+  }
+  .twoColumn {
+    gap: 20px;
+  }
+  .chartCard,
+  .insights,
+  .activity,
+  .exams {
+    padding: 16px;
+  }
+  .bars {
+    gap: 6px;
+  }
+  .bars span {
+    font-size: 9px;
+    transform: rotate(-25deg);
+  }
+  .activityRow {
+    grid-template-columns: 32px 1fr;
+  }
+  .activityRow time {
+    display: none;
+  }
+}

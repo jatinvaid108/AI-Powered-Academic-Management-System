@@ -1,0 +1,55 @@
+.multi {
+  min-height: 120px;
+  height: auto;
+  padding: 8px;
+}
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.avatar {
+  align-items: center;
+  justify-content: center;
+  display: inline-flex;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-powder-blue);
+  color: var(--color-primary);
+  font-size: 22px;
+  font-weight: 600;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tabs a {
+  padding: 10px 16px;
+  border-radius: var(--radius-8);
+  color: var(--color-primary);
+  background: var(--color-powder-blue);
+  font-size: 14px;
+}
+.identity {
+  display: grid;
+  gap: 4px;
+}
+.identity small {
+  color: var(--color-muted);
+}
+.attendanceSelect {
+  min-width: 130px;
+}
+.twoColumn {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+@media (max-width: 900px) {
+  .twoColumn {
+    grid-template-columns: 1fr;
+  }
+}

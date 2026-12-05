@@ -33,7 +33,7 @@ Latest owner decisions override outdated statements: three active login roles (S
 
 **The owner personally performs all commits, staging, pushes, branch creation/switching, PR creation/merging and other repository/history/remote operations.** Codex may suggest commands in text or prepare a proposed commit message, but must not execute these actions. Permission for a specific read-only check does not authorize another command or any write action. Git setup is already done; never reinitialize it.
 
-Codex may create/edit normal source files, `.gitignore`, `.env.example`, documentation, manifests and tests as authorized by the current phase. Creating `.gitignore` does not require executing Git. Verify ignore patterns by reading them; ask the owner to run Git checks and share sanitized results when actual tracked/ignored status must be confirmed. Do not claim that secrets are untracked merely because ignore patterns exist. Example owner-run checks: `git status --short`, `git check-ignore frontend/.env backend/.env`, `git ls-files` (filenames only; never disclose secrets). If a secret is tracked or leaked, stop affected work and advise owner-led rotation and remediation. Never alter history yourself.
+Codex may create/edit normal source files, `.gitignore`, local `.env.example` references, documentation, manifests and tests as authorized by the current phase. Current owner policy ignores all `.env` and `.env.*` files, including `.env.example`; do not commit any environment file. Creating `.gitignore` does not require executing Git. Verify ignore patterns by reading them; ask the owner to run Git checks and share sanitized results when actual tracked/ignored status must be confirmed. Do not claim that secrets are untracked merely because ignore patterns exist. Owner-run checks may include `git check-ignore frontend/.env frontend/.env.example backend/.env backend/.env.example` and `git ls-files --cached -- frontend/.env frontend/.env.example backend/.env backend/.env.example` (filenames only; never disclose values). For previously tracked files, owner runs `git rm --cached -- <path>`. If a secret is tracked or leaked, advise owner-led rotation and remediation. Never alter history yourself.
 
 At each phase handoff, report files changed, actual non-Git checks, outstanding owner-run Git verification and a suggested commit message if useful. The owner decides when to commit/push. No phase completion depends on Codex making a commit.
 
@@ -62,7 +62,7 @@ At each phase handoff, report files changed, actual non-Git checks, outstanding 
 | 9     | Report cards                            | 8, 7 for attendance summary         | Not started                                                                  |
 | 10    | Analytics and AI                        | 7, 8, 9 for reviewed report remarks | Not started                                                                  |
 | 11    | Responsive UI and accessibility polish  | 2–10                                | Not started                                                                  |
-| 12    | Final testing and authorized deployment | 1–11                                | F6.1 offline review in progress; F6.2 live integration and deployment remain pending owner action |
+| 12    | Final testing and authorized deployment | 1–11                                | F6.1 complete; D1 deployment preparation complete; hosted verification/deployment pending owner action |
 
 Implement progressively: earlier dashboards can show genuine empty/unavailable states for modules not yet integrated. Phase 11 is final polishing, not permission to postpone accessibility or responsive behavior in earlier phases. Phase 12 is final testing, not the first time tests are written.
 
@@ -75,7 +75,7 @@ Implement progressively: earlier dashboards can show genuine empty/unavailable s
 - [x] Existing `ClassWise/` directory created by owner (owner-confirmed).
 - [x] Git repository initialized by owner (owner-confirmed; no agent verification using Git).
 - [x] Inspect ordinary workspace files; verify root `AGENTS.md` and all seven docs under `docs/`. Preserve existing code/configuration and report missing files.
-- [x] Create/update root `.gitignore` **before** dependency installation or real env files. Include nested env variants except `.env.example`, dependencies, build/coverage, logs, keys, database dumps and generated report outputs. Preserve legitimate assets and lockfiles. Owner Git verification remains pending.
+- [x] Create/update root `.gitignore` **before** dependency installation or real env files. Ignore all `.env` and `.env.*`, including `.env.example`, dependencies, build/coverage, logs, keys, database dumps and generated report outputs. Preserve legitimate assets and lockfiles. Owner Git verification remains pending.
 - [ ] Establish `frontend/` and `backend/` (or reconcile existing layout); choose consistent npm package setup, compatible Node runtime and lockfiles based on TECH_STACK. No unnecessary dependencies. Review scripts for indirect Git actions.
 - [ ] Set up React + Vite, React Router, shared CSS variables, typography, baseline layouts and API client; install only libraries required for current tasks.
 - [x] Set up Express modular structure, configuration, validation, safe error handling, security headers, logging redaction, bounded request sizes and baseline rate limiting; no credentials in output. Proxy-specific rate limiting remains unverified.
@@ -221,17 +221,18 @@ B4 backend implementation is complete with isolated HTTP/model tests: Super Admi
 
 **Dependencies:** Earlier phase gates and approved release scope. Follow DEPLOYMENT.md; owner handles every Git/GitHub operation and authorizes cloud changes.
 
-- [ ] Run actual lint, unit, API, integration, frontend build and end-to-end scripts. Test two-school isolation, suspension, invalid session, assignment denial, historical enrollments, attendance/marks integrity, report versioning, AI fallback, concurrency and failure handling with fictional fixtures and isolated replica-set-compatible DB.
+- [ ] Before release, run relevant local lint, targeted deployment-config tests and frontend production build. Per the owner's hosted-beta decision, comprehensive live authorization/data/integration testing and UI refinements follow initial deployment; use only synthetic data and the D1 smoke checks before beta use.
 - [ ] Verify no secrets in generated frontend assets, examples, logs or artifacts; inspect ignore rules and ask owner to verify Git tracking/ignore status manually. Verify no dependency/version drift or paid services. Do not run Git commands to get commit SHA; owner supplies revision identifier if needed.
-- [ ] Review README, startup steps, environment variable names, `.env.example`, migration/index plan and deployment configs. Do not apply destructive migrations or seed live data. Validate approved backups/restore procedure and isolated environment identity.
+- [x] D1 prepared Render/Netlify settings, SPA/API proxy config, environment variable reference, Gmail API implementation plan, Atlas index/network procedure, deployment/rollback order, smoke checks and beta limitations. No hosting, database, email, Gemini or Git operation was performed.
+- [ ] Review README, startup steps, environment variable names, local `.env.example` references, migration/index plan and deployment configs. Do not apply destructive migrations or seed live data. Validate approved backups/restore procedure and database identity.
 - [ ] Owner creates/authorizes Atlas M0 and restricted database credentials/network configuration, Render free backend and Netlify free frontend. Owner configures real credentials privately and manually pushes approved source/creates PR as needed. No agent Git/GitHub actions.
 - [ ] Prepare Render root/build/start/health configuration from actual scripts (`backend`, `npm ci`, `npm start`, `/api/health` proposed). Confirm runtime, port, secrets, Atlas connectivity and safe cold-start behavior. Render filesystem is ephemeral.
 - [ ] Prepare Netlify build/publish (`frontend`, `npm run build`, `dist` proposed) and SPA fallback; test proposed same-origin `/api` proxy before catch-all redirect. Verify actual deployed origins, cookies/CSRF/CORS, response headers, PDF downloads, error handling and proxy timeouts. Do not expose secrets via `VITE_*`.
-- [ ] Obtain explicit owner permission before deploying, provisioning, changing cloud settings or enabling automatic deploys. Owner may perform provider dashboard actions while agent provides guidance. Verify free-tier quota and stop before billable resources. Do not implement keep-alive traffic to evade host limits.
+- [ ] Owner configures provider dashboards and deploys the beta after the dedicated Gmail API implementation is complete. Verify free-tier quota and stop before billable resources. Do not implement keep-alive traffic to evade host limits.
 - [ ] Run deployed smoke test: public request → Super Admin onboard school → School Admin create class/teacher/student/assignment → teacher login → attendance → marks → authorized PDF → analytics/AI fallback. Use fictional data only; record actual outcomes.
 - [ ] Document deployment URLs only after they exist, owner-provided revision, configuration without secrets, test results, known limitations, backup/rollback instructions and demonstration checklist.
 
-**Gate:** Owner-approved deployment verified end to end; no unauthorized Git/cloud actions or paid resources. If deployment is not authorized or credentials/hosting unavailable, deliver locally verified code and clearly report that deployment is pending.
+**Gate:** Owner-managed hosted beta deployment and basic health/auth/email smoke checks; comprehensive live regression and UI refinement may follow deployment as explicitly directed. D1 preparation is complete, while deployment and live behavior remain pending.
 
 ## 6. Frontend page and route inventory
 
@@ -381,7 +382,7 @@ After each authorized phase/task, append a brief entry with date, tasks complete
 
 Files affected: frontend public/auth/platform pages; shared controls/layouts/navigation; auth context/API client and platform service; synthetic mocks; targeted unit/browser tests and mock Playwright configuration; frontend README; this plan and the design-spec owner override. Existing School Admin/Teacher academic modules were not advanced. Next logical implementation is the owner-authorized School Admin frontend phase; do not start it automatically.
 
-Before committing, the owner should verify actual ignore/tracking/staging state locally. Ignore rules were inspected using file reads; no Git state is claimed. Suggested owner-run checks include `git check-ignore frontend/.env backend/.env frontend/.env.local backend/.env.production` and `git check-ignore frontend/.env.example backend/.env.example` (the latter should report no ignored files). Review tracked/staged files privately for secrets and generated outputs; share only sanitized results.
+Before committing, the owner should verify actual ignore/tracking/staging state locally. Ignore rules were inspected using file reads; no Git state is claimed. Suggested owner-run checks include `git check-ignore frontend/.env frontend/.env.example backend/.env backend/.env.example` (every path should be ignored) and `git ls-files --cached -- frontend/.env frontend/.env.example backend/.env backend/.env.example`. Owner runs `git rm --cached -- <path>` for each previously tracked env file, reviews staged files privately, and shares only sanitized results.
 
 ## 9.6 F3 School Admin frontend handoff (2026-12-05)
 
@@ -457,7 +458,7 @@ Files: `frontend/src/pages/school/F5Pages.jsx`, F5 route/navigation wiring, `fro
 - [ ] Frontend and backend npm security audits were attempted. Both failed because the npm audit registry endpoint could not be reached; dependency vulnerability status is unverified. Retry when registry access is available.
 - [x] Production mock-mode rejection verified: `VITE_ENABLE_MOCK_API=true npm run build` failed in `vite.config.js` with the explicit message “VITE_ENABLE_MOCK_API must be false for production builds.” The normal production build was rerun afterward and passed. The `createAppConfig` guard also has direct regression tests.
 - [x] No local `.env` was opened or changed, and no Git command, live mutation, email, Gemini call, deployment or paid service was used.
-- [ ] The previously reported MongoDB credential exposure remains a live-integration blocker until the owner rotates the exposed credential, verifies it is no longer valid, and configures a new least-privilege credential privately. Live Atlas indexes/transactions, hosted cookie/proxy behavior, SMTP delivery, and Gemini access also remain unverified. The in-memory rate limiter and disabled proxy trust need deployment-specific review before hosting.
+- [ ] The previously reported MongoDB credential exposure remains a live-integration blocker until the owner rotates the exposed credential, verifies it is no longer valid, and configures a new least-privilege credential privately. Live Atlas indexes/transactions, hosted cookie/proxy behavior, email delivery, and Gemini access also remain unverified.
 
 ### F6.2 owner-assisted live integration checklist (prepared only)
 
@@ -466,9 +467,9 @@ Do not create live fixtures or begin these steps automatically. Use only two fic
 **Owner prerequisites and approvals**
 
 1. Rotate the MongoDB credential previously reported exposed; remove/revoke the old credential and confirm it no longer authenticates. Configure a new least-privilege application user privately. Confirm the Atlas project/cluster, TLS, database name, network access restrictions, backup expectations and intended isolated test database. Do not share the URI.
-2. Confirm the Node/runtime versions and private `APP_ORIGIN`, `JWT_SECRET`, cookie security settings, MongoDB URI and optional email/AI settings match `DEPLOYMENT.md`. Confirm the real frontend origin and proxy preserve cookies, Origin and CSRF headers. Keep production AI disabled until separately approved.
+2. Confirm Node/runtime versions and private `APP_ORIGIN`, `JWT_SECRET`, cookie settings, MongoDB URI, Gmail API and Gemini settings follow the current D1 instructions in `DEPLOYMENT.md`. Confirm the real frontend origin and proxy preserve cookies, Origin and CSRF headers. No provider call was authorized as part of D1.
 3. Before any index setup, inspect the isolated database's current collections/indexes and conflicts. The owner approves any index initialization or repair; no automatic index creation or data removal. Verify unique tenant/email, activation token, session, attendance, marks, enrollment, examination and report-card indexes against `DATABASE_DESIGN.md` and `API_CONTRACT.md`.
-4. Explicitly approve each external side effect before it occurs: database writes/fixture creation, sending a synthetic Gmail SMTP message, a Gemini API call, index creation/repair, hosting changes or deployment. Use separate approvals for production actions; this checklist authorizes none of them.
+4. Explicitly approve each external side effect before it occurs: database writes/fixture creation, sending a synthetic email via the implemented hosted provider, a Gemini API call, index creation/repair, hosting changes or deployment. Use separate approvals for live data changes; this checklist authorizes none of them.
 
 **Synthetic test records**
 
@@ -487,10 +488,22 @@ Do not create live fixtures or begin these steps automatically. Use only two fic
 6. Record attendance as class teacher, submit it, verify read-only behavior, then make an approved reasoned School-Admin correction. Confirm missing records stay distinct from absence and duplicate attendance is rejected.
 7. Create an examination and weighted subject maxima. Enter zero, ordinary, missing and separately absent marks; verify bounds, assignment checks, duplicate rejection and revision conflicts. Finalize only complete results and verify finalized results cannot be silently changed.
 8. Generate an authorized draft, verify incomplete results cannot become official, issue an official report as School Admin, download and open the PDF, then verify the stored snapshot and authorized history. Test denial for another tenant and unauthorized teacher; verify download responses are private/no-store.
-9. Optionally test Gemini only after the owner configures an approved free-tier model/key privately and explicitly authorizes a call. Use synthetic indicators only; confirm identifiers/raw records are not sent, disabled/quota/error behavior is truthful, and generated remarks require human review before issuance.
+9. Test the configured Gemini integration only after the owner configures the key privately and authorizes a call. Use synthetic indicators only; confirm identifiers/raw records are not sent, quota/error behavior is truthful, and generated remarks require human review before issuance.
 10. Attempt cross-school direct IDs, altered filters, unauthorized role actions and unassigned class/subject actions for attendance, students, examinations, marks, analytics, insights and reports. Confirm backend denials, not just hidden controls. Save sanitized status codes/assertions only.
 
-Keep this checklist as a plan. F6.2 is not started; update this plan only with owner-authorized results after the live checks are performed.
+Keep this checklist as a plan. F6.2 live integration is not started; update this plan only with owner-authorized results after the live checks are performed.
+
+## 9.13 D1 production deployment preparation (2026-12-06)
+
+- [x] Updated the root ignore policy to ignore all `.env` and `.env.*` files, including `.env.example`, while preserving local files. Updated AGENTS guidance and documented owner-run checks/untracking commands; no Git command was run.
+- [x] Added `netlify.toml` for frontend production build, API proxy before SPA fallback, Node 24.23.0 and `/api` public base; added targeted config assertions. Existing centralized API client and production mock rejection remain unchanged.
+- [x] Reviewed backend startup, Node engine, health readiness, MongoDB behavior, Origin/CSRF, Secure cookies, private cache headers and process-local rate limiting. Kept proxy trust disabled because hosted forwarding attribution has not been verified; documented this constraint and smoke checks.
+- [x] Updated deployment procedures for exact Render/Netlify settings, sanitized hosted variable inventory, owner-only branch workflow, Gmail API/OAuth requirements, Atlas network/index preservation, rollout order, hosted tests, rollback and beta limitations. Gmail API provider implementation is the next dedicated coding step; SMTP remains for local use.
+- [ ] Pending checks: hosted Netlify-to-Render forwarding of multiple Set-Cookie headers, Origin/CSRF, refresh/logout, cache policy, Atlas access/index state, Gmail API implementation/delivery, Gemini account behavior, and npm audits after registry access returns.
+- [x] No `.env` file was accessed or changed; no Git commands, live DB actions, external email, Gemini calls, deployment, paid services or unrelated feature work occurred.
+- [x] Local verification: Node `v24.23.0` / npm `11.21.3`; backend and frontend lint passed; frontend production build passed; both Netlify configuration assertions passed; offline index-plan rendering completed. Frontend/backend production npm audits were retried and both failed at the npm registry audit endpoint, so vulnerability status remains unknown.
+
+Suggested owner commit after review: `chore(deploy): prepare Netlify and Render beta configuration`.
 
 ### Verification rerun notes
 

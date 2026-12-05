@@ -1,7 +1,6 @@
 node_modules/
 .env
 .env.*
-!.env.example
 dist/
 build/
 coverage/
@@ -21,3 +20,4 @@ Thumbs.db
 .cache/
 /frontend/test-results/
 /frontend/playwright-report/
+

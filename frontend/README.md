@@ -1,5 +1,11 @@
 # Classwise frontend
 
+## D1 hosted beta preparation (2026-12-06)
+
+Netlify configuration is in the root `netlify.toml`: frontend base `frontend`, build `npm run build`, publish `dist`, Node `24.23.0`, public API base `/api`, API proxy before the SPA fallback. Replace its documented example Render hostname with the actual service hostname before release. Netlify must have no backend secrets, and `VITE_ENABLE_MOCK_API` must remain unset/false in production.
+
+The centralized API client uses same-origin credentials, reads the root-path CSRF cookie and handles refresh/logout. This design still needs hosted testing of forwarded Origin, multiple Set-Cookie headers, cookie scope, CSRF, refresh, logout and private response caching; local build/config tests do not verify Netlify edge behavior. See [`docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) §12.
+
 The Classwise frontend is a React 19/Vite 8 single-page application for the three staff roles: Super Admin, School Admin and Teacher. Student and parent logins are intentionally absent.
 
 ## F1 foundation

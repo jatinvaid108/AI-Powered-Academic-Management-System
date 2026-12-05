@@ -28,9 +28,10 @@ export const navigationByRole = {
       heading: 'ACADEMICS',
       items: [
         { label: 'Attendance', to: '/admin/attendance' },
-        { label: 'Examinations · F5', to: '/admin/examinations' },
-        { label: 'Report Cards · F5', to: '/admin/report-cards' },
-        { label: 'Analytics & AI · F5', to: '/admin/analytics' },
+        { label: 'Examinations', to: '/admin/examinations' },
+        { label: 'Report Cards', to: '/admin/report-cards' },
+        { label: 'Analytics', to: '/admin/analytics' },
+        { label: 'AI insights & remarks', to: '/admin/insights' },
       ],
     },
     {
@@ -52,7 +53,11 @@ export const navigationByRole = {
       heading: 'ACADEMICS',
       items: [
         { label: 'Attendance', to: '/teacher/attendance' },
-        { label: 'Examinations', to: '/teacher/examinations' },
+        { label: 'Examinations & marks', to: '/teacher/examinations' },
+        { label: 'Results', to: '/teacher/results' },
+        { label: 'Report cards', to: '/teacher/report-cards' },
+        { label: 'Analytics & insights', to: '/teacher/analytics' },
+        { label: 'Personalized remarks', to: '/teacher/insights' },
       ],
     },
     { heading: 'PREFERENCES', items: [{ label: 'Settings', to: '/teacher/settings' }] },

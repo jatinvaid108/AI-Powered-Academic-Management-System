@@ -21,7 +21,10 @@ test('teacher dashboard, classes, attendance, marks, student directory and setti
   await expect(page.getByRole('heading', { name: 'Assigned students' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Synthetic Student 01/ })).toBeVisible();
   await page.getByRole('link', { name: 'Attendance', exact: true }).click();
-  await page.getByLabel('Assigned class').selectOption({ index: 1 });
+  const attendanceForm = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Load register' }) });
+  await attendanceForm.getByLabel('Assigned class').selectOption({ label: '10 \u00b7 A' });
   await page.getByRole('button', { name: 'Load register' }).click();
   await expect(page.getByRole('heading', { name: /Daily register/ })).toBeVisible();
   await page.getByLabel('Attendance for Synthetic Student 01').selectOption('PRESENT');
@@ -30,7 +33,7 @@ test('teacher dashboard, classes, attendance, marks, student directory and setti
   await page.getByRole('button', { name: 'History & summary' }).click();
   await expect(page.getByRole('heading', { name: 'Attendance history' })).toBeVisible();
   await expect(page.getByText('DRAFT', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Examinations', exact: true }).click();
+  await page.getByRole('link', { name: 'Examinations & marks', exact: true }).click();
   await page.getByRole('button', { name: /Enter marks/ }).click();
   await expect(page.getByRole('heading', { name: /Synthetic Term Examination/ })).toBeVisible();
   await page.getByLabel('Marks for Synthetic Student 03').fill('0');

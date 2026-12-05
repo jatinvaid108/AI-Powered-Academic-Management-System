@@ -75,7 +75,8 @@ async function rawRequest(path, options = {}) {
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     credentials: 'include',
   });
-  const payload = await readPayload(response);
+  const payload =
+    options.responseType === 'blob' ? await response.blob() : await readPayload(response);
   if (!response.ok) throw asApiError(response.status, payload);
   return payload;
 }

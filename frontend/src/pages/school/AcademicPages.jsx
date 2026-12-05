@@ -31,6 +31,7 @@ import {
 import { AttendancePage } from './AttendancePage.jsx';
 import styles from '../platform/platform.module.css';
 import schoolStyles from './school.module.css';
+import { AnalyticsPage, ExaminationsPage, InsightsPage, ReportCardsPage } from './F5Pages.jsx';
 
 function useActions(reload) {
   const [action, setAction] = useState(null);
@@ -668,22 +669,10 @@ export function SchoolRoutes() {
           />
         ))}
         <Route path="attendance" element={<AttendancePage />} />
-        {['examinations', 'report-cards', 'analytics'].map((path) => (
-          <Route
-            key={path}
-            path={path}
-            element={
-              <SchoolPage
-                title="Coming in F5"
-                description="Examinations, detailed results, report cards, analytics and AI workflows are scheduled for F5."
-              >
-                <Link className={styles.link} to="/admin/dashboard">
-                  Back to school overview
-                </Link>
-              </SchoolPage>
-            }
-          />
-        ))}
+        <Route path="examinations" element={<ExaminationsPage />} />
+        <Route path="report-cards" element={<ReportCardsPage />} />
+        <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="insights" element={<InsightsPage />} />
         <Route
           path="*"
           element={

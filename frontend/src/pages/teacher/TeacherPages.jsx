@@ -9,6 +9,12 @@ import { AccountSettingsPage } from '../auth/AccountPages.jsx';
 import { Badge, NoRecords, SchoolPage, Stats } from '../school/SchoolUi.jsx';
 import { recordId, today } from '../school/schoolSchemas.js';
 import styles from './teacher.module.css';
+import {
+  TeacherAnalyticsPage,
+  TeacherInsightsPage,
+  TeacherReportCardsPage,
+  TeacherResultsPage,
+} from '../school/F5Pages.jsx';
 
 function useLoad(loader, key = '') {
   const [state, setState] = useState({});
@@ -1165,6 +1171,10 @@ export function TeacherRoutes() {
       <Route path="students/:studentId" element={<TeacherStudentDetail />} />
       <Route path="attendance" element={<TeacherAttendance />} />
       <Route path="examinations" element={<TeacherExaminations />} />
+      <Route path="results" element={<TeacherResultsPage />} />
+      <Route path="report-cards" element={<TeacherReportCardsPage />} />
+      <Route path="analytics" element={<TeacherAnalyticsPage />} />
+      <Route path="insights" element={<TeacherInsightsPage />} />
       <Route path="subjects" element={<TeacherSubjects />} />
       <Route path="settings" element={<AccountSettingsPage />} />
       <Route path="*" element={<TeacherDashboard />} />

@@ -1,4 +1,5 @@
 import { ApiError } from '../services/apiClient.js';
+import { academicMockRequest, resetAcademicMock } from './academicMock.js';
 import { resetSchoolMock, schoolMock } from './schoolMock.js';
 import { resetTeacherMock, teacherMockRequest } from './teacherMock.js';
 import { addMockInquiry, mockFailure, platformMock, resetPlatformMock } from './platformMock.js';
@@ -71,8 +72,21 @@ function requireUser() {
 
 export async function mockRequest(path, options = {}) {
   const method = options.method || 'GET';
-  if (path.startsWith('/teacher/') || path.startsWith('/examinations/'))
+  if (path.match(/^\/examinations\/[^/?]+\/results/))
+    return delay(await academicMockRequest(path, options, requireUser()));
+  if (path.startsWith('/examinations/') && currentUser?.role === 'TEACHER')
     return delay(await teacherMockRequest(path, options, requireUser()));
+  if (path.startsWith('/teacher/'))
+    return delay(await teacherMockRequest(path, options, requireUser()));
+  if (path.startsWith('/examinations/') || path === '/examinations/' || path === '/examinations')
+    return delay(await academicMockRequest(path, options, requireUser()));
+  if (
+    path.startsWith('/report-cards/') ||
+    path === '/report-cards/' ||
+    path.startsWith('/analytics/') ||
+    path.startsWith('/insights/')
+  )
+    return delay(await academicMockRequest(path, options, requireUser()));
   if (path.startsWith('/attendance/') && currentUser?.role === 'TEACHER')
     return delay(await teacherMockRequest(path, options, requireUser()));
   if (path.startsWith('/admin/') || path.startsWith('/attendance/'))
@@ -163,4 +177,5 @@ export function resetMockSession() {
   resetPlatformMock();
   resetSchoolMock();
   resetTeacherMock();
+  resetAcademicMock();
 }

@@ -4,8 +4,10 @@ import { Subject } from '../academic/subject.model.js';
 import { TeacherAssignment } from '../academic/teacherAssignment.model.js';
 import { Enrollment } from '../students/enrollment.model.js';
 import { Student } from '../students/student.model.js';
+import { AttendanceRegister } from '../attendance/attendanceRegister.model.js';
 import { AttendanceRecord } from '../attendance/attendanceRecord.model.js';
 import { attendanceRepository } from '../attendance/attendance.repository.js';
+import { effectiveAssignmentDateRanges } from '../academic/teacherAssignment.authorization.js';
 
 const todayKey = () => new Date().toISOString().slice(0, 10);
 const effective = (dateKey) => ({ status: 'ACTIVE', startDate: { $lte: dateKey }, $or: [{ endDateExclusive: null }, { endDateExclusive: { $gt: dateKey } }] });
@@ -59,8 +61,27 @@ export const teacherRepository = {
   async studentDetail({ schoolId, teacherId, studentId, sessionId, classId, dateKey = todayKey() }) {
     const result = await authorizedEnrollment({ schoolId, teacherId, studentId, sessionId, classId, dateKey }); if (!result) return null;
     const student = await Student.findOne({ _id: studentId, schoolId }).lean(); if (!student) return null;
-    const attendance = await attendanceRepository.summary({ schoolId, filters: { sessionId, classId, studentId } });
-    const history = await AttendanceRecord.find({ schoolId, sessionId, classId, studentId }).sort({ dateKey: -1, _id: -1 }).limit(100).lean();
+    const classAssignments = result.assignments.filter((assignment) => assignment.kind === 'CLASS');
+    if (!classAssignments.length) return { student, enrollment: result.enrollment };
+    const dateRanges = effectiveAssignmentDateRanges(classAssignments, { toDate: dateKey });
+    if (!dateRanges.length) return { student, enrollment: result.enrollment };
+    const historyFilter = { schoolId, sessionId, classId, studentId, $or: dateRanges };
+    const [registers, history] = await Promise.all([
+      AttendanceRegister.find({ ...historyFilter, status: { $in: ['SUBMITTED', 'LOCKED'] }, expectedEnrollmentIds: result.enrollment._id }).lean(),
+      AttendanceRecord.find(historyFilter).sort({ dateKey: -1, _id: -1 }).limit(100).lean(),
+    ]);
+    const summaryRecords = await AttendanceRecord.find({
+      schoolId, sessionId, classId, studentId,
+      registerId: { $in: registers.map((register) => register._id) },
+    }, { status: 1, registerId: 1 }).lean();
+    const present = summaryRecords.filter((record) => record.status === 'PRESENT').length;
+    const absent = summaryRecords.filter((record) => record.status === 'ABSENT').length;
+    const marked = present + absent;
+    const attendance = {
+      present, absent, marked, missing: Math.max(0, registers.length - marked),
+      attendanceRate: marked ? Number(((present / marked) * 100).toFixed(2)) : null,
+      registers: registers.length,
+    };
     return { student, enrollment: result.enrollment, attendance, attendanceHistory: history };
   },
 };

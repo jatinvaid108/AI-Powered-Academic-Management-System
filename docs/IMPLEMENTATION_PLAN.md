@@ -423,10 +423,29 @@ Files: backend auth cookie serializer/tests, frontend centralized API client reg
 - [x] Implement teacher overview, assignments/classes/subjects, authorized student directory and details, daily attendance, marks entry, and shared account settings/session actions against the existing API client and backend routes.
 - [x] Add development-only synthetic teacher data for teacher, attendance and examination mock contracts; keep mock mode explicit and do not fall back after real API failures.
 - [x] Verify frontend lint and formatting; the full frontend unit suite passes (37 tests), production build passes with the existing large-chunk warning, and all six Chromium mock smoke tests pass (F2/F3 regression plus F4 Teacher workflows). The Teacher browser smoke was rerun after the final subject-label and attendance-history changes. No dependencies changed; dependency audit was not repeated.
-- [ ] Backend contract limitation: student detail currently returns attendance records to subject-only teachers; UI hides them without a class-teacher assignment. Backend authorization correction needs separate approval because this F4 instruction prohibits backend edits.
+- [x] Follow-up security fix: backend student detail now omits attendance fields and skips attendance queries for subject-only teachers; teacher analytics also omits attendance for subject-only access. Class-teacher history and metrics are clamped to active assignment date windows. Targeted regression coverage added; results recorded in §9.10.
 - [ ] Full database-backed authorization, concurrency and deployed integration remain for F6; F5 examination administration/results/report cards/analytics/AI are not started by this phase.
 
 Files: `frontend/src/pages/teacher/TeacherPages.jsx`, `teacher.module.css`, `TeacherPages.test.jsx`, `services/teacherApi.js`, `mocks/teacherMock.js`, route/navigation wiring, `e2e/f4.spec.js`, `playwright.mock.config.js`, frontend README and this plan. `F2.test.jsx` was updated for the now-implemented Teacher dashboard and `apiClient.test.js` received formatting-only changes to satisfy the repository check. No backend, environment, dependencies, live data, email, Figma file, deployment or Git operations were performed. Suggested owner commit: `feat(frontend): complete teacher portal workflows`.
+
+## 9.10 F4 Teacher attendance authorization fix (2026-12-05)
+
+- [x] Subject-only teachers retain assigned student profile access but receive no attendance history, summary, analytics attendance property, derived metric, or attendance-bearing stored insights. Restricted attendance queries occur only after class-teacher authorization.
+- [x] Class-teacher student history and analytics attendance are bounded to active assignment date windows; tenant, class, student and enrollment filters remain enforced. Multiple assignment windows are safely unioned. School Admin analytics access remains unchanged.
+- [x] Backend lint passes. Five focused suites pass (29 tests total): Teacher detail/assignment authorization, existing B6 attendance routes, B8 report-card/analytics, and B9 insights. No frontend source or dependencies changed, so frontend lint/build and dependency audit were not rerun; the frontend README was aligned with the corrected API.
+- [ ] MongoDB-backed authorization/assignment integration and hosted behavior remain unverified; no live database or credentials were used.
+
+Files: `backend/src/modules/teacher/teacher.repository.js`, `backend/src/modules/analytics/analytics.repository.js`, `backend/src/modules/insights/insights.repository.js`, shared effective assignment-window helper, focused authorization tests, `docs/API_CONTRACT.md`, backend/frontend READMEs and this plan. No frontend source files, dependencies, environment files, live data, email, Figma file, deployment, or Git state were changed. Suggested owner commit: `fix(backend): scope teacher attendance to class assignments`.
+
+## 9.11 F5 School Admin and Teacher academic workflows (2026-12-05)
+
+- [x] Implement frontend routes for examination configuration/lifecycle, marks and results, report-card previews/history, academic analytics, and reviewed insight/remark workflows for School Admin and assigned Teacher access.
+- [x] Add API wrappers and explicit synthetic in-memory F5 workflows. Mock AI explanations stay disabled; no provider request or persistence is performed.
+- [x] Verified F5 on 2026-12-06. The Chromium test previously selected the history status while the preview form was loading. Tests now select controls inside the intended form and verify individual and class drafts, student switching, official issuance, refreshed history and both PDF downloads.
+- [x] Frontend lint, formatting, 44 unit tests, production build, seven synthetic Chromium tests and two production landing tests passed. F4 attendance authorization and B6 regression suites passed (14 tests), as did the B8 report and analytics suite (7 tests).
+- [ ] F6 follow-up: the production JavaScript chunk is 1,026.79 kB minified (296.55 kB gzip), above Vite's 500 kB warning threshold. Database-backed integration and enabled provider behavior remain unverified.
+
+Files: `frontend/src/pages/school/F5Pages.jsx`, F5 route/navigation wiring, `frontend/src/services/academicApi.js`, shared API client blob support, synthetic F5 mock transport, unit tests, `frontend/e2e/f5.spec.js`, and frontend README. No backend, environment file, dependency, live data, email, deployment or Git operation was performed. Suggested owner commit after verification: `feat(frontend): add academic examination and reporting workflows`.
 
 ## 10. First Codex task
 

@@ -11,6 +11,14 @@ The Classwise frontend is a React 19/Vite 8 single-page application for the thre
 - Fetch client using `/api`, HttpOnly-cookie credentials, double-submit CSRF headers, normalized failures, abort-signal support and single-flight refresh coordination.
 - An explicit development-only mock transport. It is off by default, cannot be enabled for a production build, and never replaces a failed real request.
 
+## F5 examinations and academic outcomes
+
+School Admin and Teacher routes now provide examination setup and lifecycle actions, marks/results, draft report previews and history, academic analytics, and reviewed insight/remark workflows. UI access follows role-specific actions; the backend remains authoritative for tenant and assignment checks. Synthetic mode includes in-memory records for these workflows and always reports AI explanations as disabled. It does not call an LLM or persist changes.
+
+The Chromium F5 smoke verifies individual and class drafts, switching students, disabling issuance for incomplete results, issuing a finalized complete result as School Admin, refreshed history, and both PDF downloads. The test checks downloaded PDF signatures. Synthetic downloads are labeled sample files. The B8 backend suite separately exercises the PDF renderer with synthetic records. Live database transactions, hosted delivery and enabled AI remain unverified.
+
+On 2026-12-06 frontend lint, formatting, all 44 unit tests, the production build, seven synthetic Chromium tests and two production landing tests passed. The F4 attendance authorization regressions passed. The F6 backlog records the 1,026.79 kB minified JavaScript chunk warning.
+
 ## Local setup
 
 1. Copy `.env.example` to `.env` only if the destination does not exist and you need to change public local settings. Never overwrite existing environment files.
@@ -21,7 +29,7 @@ The development proxy forwards `/api` to `http://localhost:5000`; start the back
 
 ## F4 Teacher workspace
 
-The Teacher workspace provides assigned class and subject views, an authorized searchable/filterable student directory and profile, class teacher attendance drafts/submission/history/summaries, assigned subject marks drafts/submission for open examinations, and the shared account settings/password and sign-out flows. It uses `/api/teacher`, `/api/attendance` and `/api/examinations` via the centralized API client. Server role, tenant and assignment checks remain authoritative; the interface hides attendance detail unless the active class teacher assignment is present. A backend review found that the teacher student-detail response currently includes attendance history for subject-only teachers who have an assignment. The UI suppresses that detail, but backend enforcement needs owner-authorized follow-up.
+The Teacher workspace provides assigned class and subject views, an authorized searchable/filterable student directory and profile, class teacher attendance drafts/submission/history/summaries, assigned subject marks drafts/submission for open examinations, and the shared account settings/password and sign-out flows. It uses `/api/teacher`, `/api/attendance` and `/api/examinations` via the centralized API client. Server role, tenant and assignment checks remain authoritative. Subject-only student-detail responses now omit attendance fields on the backend; class-teacher history and summaries are limited to active assignment dates. Analytics follows the same attendance-visibility boundary.
 
 Mock mode has synthetic Teacher data and supports the same page flows in memory. It is only enabled through `VITE_ENABLE_MOCK_API=true` during development and never takes over after a real API error. Marks keep missing entries blank, preserve zero as a score, represent examination absence separately, and validate the configured maximum and two-decimal precision before writing. Attendance submission requires every eligible student to be marked. Submitted attendance is read-only for teachers.
 

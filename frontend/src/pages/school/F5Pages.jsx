@@ -1,16 +1,5 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { Button } from '../../components/ui/Button.jsx';
 import { DataTable, Pagination } from '../../components/ui/DataTable.jsx';
 import { Alert, ErrorState, Spinner } from '../../components/ui/Feedback.jsx';
@@ -29,6 +18,20 @@ import {
 } from './SchoolUi.jsx';
 import { recordId, today } from './schoolSchemas.js';
 import styles from '../platform/platform.module.css';
+
+const AttendanceTrendChart = lazy(() =>
+  import('./AcademicCharts.jsx').then((module) => ({ default: module.AttendanceTrendChart })),
+);
+const SubjectPerformanceChart = lazy(() =>
+  import('./AcademicCharts.jsx').then((module) => ({ default: module.SubjectPerformanceChart })),
+);
+const ExaminationComparisonChart = lazy(() =>
+  import('./AcademicCharts.jsx').then((module) => ({ default: module.ExaminationComparisonChart })),
+);
+
+function ChartFallback() {
+  return <Spinner label="Loading chart" />;
+}
 
 const id = (value) => (typeof value === 'string' ? value : recordId(value));
 function useAction() {
@@ -1248,26 +1251,9 @@ export function AnalyticsPage() {
             <h2>Attendance trend</h2>
             {data.attendance?.trend?.length ? (
               <>
-                <div
-                  role="img"
-                  aria-label="Attendance percentage over time"
-                  style={{ width: '100%', height: 260 }}
-                >
-                  <ResponsiveContainer>
-                    <LineChart data={data.attendance.trend}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="date" />
-                      <YAxis domain={[0, 100]} unit="%" />
-                      <Tooltip />
-                      <Line
-                        type="monotone"
-                        dataKey="rate"
-                        stroke="var(--color-primary)"
-                        connectNulls={false}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
+                <Suspense fallback={<ChartFallback />}>
+                  <AttendanceTrendChart data={data.attendance.trend} />
+                </Suspense>
                 <DataTable
                   rows={data.attendance.trend}
                   getKey={(r) => r.date}
@@ -1288,21 +1274,11 @@ export function AnalyticsPage() {
             )}
             <h2>Subject performance</h2>
             {data.subjects?.some((row) => row.averagePercentage != null) && (
-              <div
-                role="img"
-                aria-label="Average marks by subject"
-                style={{ width: '100%', height: 260 }}
-              >
-                <ResponsiveContainer>
-                  <BarChart data={data.subjects.filter((row) => row.averagePercentage != null)}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="subjectName" />
-                    <YAxis domain={[0, 100]} unit="%" />
-                    <Tooltip />
-                    <Bar dataKey="averagePercentage" fill="var(--color-primary)" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <Suspense fallback={<ChartFallback />}>
+                <SubjectPerformanceChart
+                  data={data.subjects.filter((row) => row.averagePercentage != null)}
+                />
+              </Suspense>
             )}
             <DataTable
               rows={data.subjects || []}
@@ -1319,21 +1295,11 @@ export function AnalyticsPage() {
             />
             <h2>Examination comparison</h2>
             {data.examinations?.some((row) => row.percentage != null) && (
-              <div
-                role="img"
-                aria-label="Examination performance comparison"
-                style={{ width: '100%', height: 260 }}
-              >
-                <ResponsiveContainer>
-                  <BarChart data={data.examinations.filter((row) => row.percentage != null)}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="examination" />
-                    <YAxis domain={[0, 100]} unit="%" />
-                    <Tooltip />
-                    <Bar dataKey="percentage" fill="var(--color-primary)" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <Suspense fallback={<ChartFallback />}>
+                <ExaminationComparisonChart
+                  data={data.examinations.filter((row) => row.percentage != null)}
+                />
+              </Suspense>
             )}
             <DataTable
               rows={data.examinations || []}

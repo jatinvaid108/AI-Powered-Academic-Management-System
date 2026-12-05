@@ -52,7 +52,7 @@ describe('F2 authentication and route boundaries', () => {
   it('shows recovery acknowledgement without claiming email delivery', async () => {
     const user = userEvent.setup();
     renderRoute('/forgot-password');
-    await user.type(screen.getByLabelText('Email address'), 'unknown@example.invalid');
+    await user.type(await screen.findByLabelText('Email address'), 'unknown@example.invalid');
     await user.click(screen.getByRole('button', { name: 'Request recovery instructions' }));
     expect(await screen.findByText(/Email delivery is not confirmed/)).toBeInTheDocument();
   });

@@ -1,18 +1,47 @@
+import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ErrorState, Spinner } from '../components/ui/Feedback.jsx';
 import { roleHome } from '../config/navigation.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { AppLayout } from '../layouts/AppLayout.jsx';
-import { LoginPage } from '../pages/auth/LoginPage.jsx';
-import { AccountLinkPage, AccountSettingsPage } from '../pages/auth/AccountPages.jsx';
-import { PlatformRoutes } from '../pages/platform/PlatformPages.jsx';
-import { SchoolRoutes } from '../pages/school/AcademicPages.jsx';
-import { SchoolAdminDashboard } from '../pages/app/DashboardPage.jsx';
-import { DemoConfirmationPage } from '../pages/public/DemoConfirmationPage.jsx';
-import { DemoRequestPage } from '../pages/public/DemoRequestPage.jsx';
-import { LandingPage } from '../pages/public/LandingPage.jsx';
-import { TeacherRoutes } from '../pages/teacher/TeacherPages.jsx';
 import styles from './routes.module.css';
+
+const LoginPage = lazy(() =>
+  import('../pages/auth/LoginPage.jsx').then((m) => ({ default: m.LoginPage })),
+);
+const AccountLinkPage = lazy(() =>
+  import('../pages/auth/AccountPages.jsx').then((m) => ({ default: m.AccountLinkPage })),
+);
+const AccountSettingsPage = lazy(() =>
+  import('../pages/auth/AccountPages.jsx').then((m) => ({ default: m.AccountSettingsPage })),
+);
+const PlatformRoutes = lazy(() =>
+  import('../pages/platform/PlatformPages.jsx').then((m) => ({ default: m.PlatformRoutes })),
+);
+const SchoolRoutes = lazy(() =>
+  import('../pages/school/AcademicPages.jsx').then((m) => ({ default: m.SchoolRoutes })),
+);
+const SchoolAdminDashboard = lazy(() =>
+  import('../pages/app/DashboardPage.jsx').then((m) => ({ default: m.SchoolAdminDashboard })),
+);
+const DemoConfirmationPage = lazy(() =>
+  import('../pages/public/DemoConfirmationPage.jsx').then((m) => ({
+    default: m.DemoConfirmationPage,
+  })),
+);
+const DemoRequestPage = lazy(() =>
+  import('../pages/public/DemoRequestPage.jsx').then((m) => ({ default: m.DemoRequestPage })),
+);
+const LandingPage = lazy(() =>
+  import('../pages/public/LandingPage.jsx').then((m) => ({ default: m.LandingPage })),
+);
+const TeacherRoutes = lazy(() =>
+  import('../pages/teacher/TeacherPages.jsx').then((m) => ({ default: m.TeacherRoutes })),
+);
+
+function LazyPage({ children }) {
+  return <Suspense fallback={<RouteLoading />}>{children}</Suspense>;
+}
 
 function RouteLoading() {
   return (
@@ -38,7 +67,9 @@ function ProtectedRoute({ children, roles }) {
 function Workspace({ roles, children }) {
   return (
     <ProtectedRoute roles={roles}>
-      <AppLayout>{children}</AppLayout>
+      <AppLayout>
+        <LazyPage>{children}</LazyPage>
+      </AppLayout>
     </ProtectedRoute>
   );
 }
@@ -61,19 +92,67 @@ function NotFoundPage() {
 function LoginGate() {
   const { user, status } = useAuth();
   if (status === 'loading') return <RouteLoading />;
-  return user ? <Navigate to={roleHome[user.role] || '/403'} replace /> : <LoginPage />;
+  return user ? (
+    <Navigate to={roleHome[user.role] || '/403'} replace />
+  ) : (
+    <LazyPage>
+      <LoginPage />
+    </LazyPage>
+  );
 }
 
 export function AppRouter() {
   return (
     <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/request-demo" element={<DemoRequestPage />} />
-      <Route path="/request-demo/confirmation" element={<DemoConfirmationPage />} />
+      <Route
+        path="/"
+        element={
+          <LazyPage>
+            <LandingPage />
+          </LazyPage>
+        }
+      />
+      <Route
+        path="/request-demo"
+        element={
+          <LazyPage>
+            <DemoRequestPage />
+          </LazyPage>
+        }
+      />
+      <Route
+        path="/request-demo/confirmation"
+        element={
+          <LazyPage>
+            <DemoConfirmationPage />
+          </LazyPage>
+        }
+      />
       <Route path="/login" element={<LoginGate />} />
-      <Route path="/activate" element={<AccountLinkPage key="activate" mode="activate" />} />
-      <Route path="/forgot-password" element={<AccountLinkPage key="forgot" mode="forgot" />} />
-      <Route path="/reset-password" element={<AccountLinkPage key="reset" mode="reset" />} />
+      <Route
+        path="/activate"
+        element={
+          <LazyPage>
+            <AccountLinkPage key="activate" mode="activate" />
+          </LazyPage>
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={
+          <LazyPage>
+            <AccountLinkPage key="forgot" mode="forgot" />
+          </LazyPage>
+        }
+      />
+      <Route
+        path="/reset-password"
+        element={
+          <LazyPage>
+            <AccountLinkPage key="reset" mode="reset" />
+          </LazyPage>
+        }
+      />
       <Route
         path="/admin/settings"
         element={

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button.jsx';
 import { DataTable, Pagination } from '../../components/ui/DataTable.jsx';
@@ -9,12 +9,27 @@ import { AccountSettingsPage } from '../auth/AccountPages.jsx';
 import { Badge, NoRecords, SchoolPage, Stats } from '../school/SchoolUi.jsx';
 import { recordId, today } from '../school/schoolSchemas.js';
 import styles from './teacher.module.css';
-import {
-  TeacherAnalyticsPage,
-  TeacherInsightsPage,
-  TeacherReportCardsPage,
-  TeacherResultsPage,
-} from '../school/F5Pages.jsx';
+
+const TeacherAnalyticsPage = lazy(() =>
+  import('../school/F5Pages.jsx').then((m) => ({ default: m.TeacherAnalyticsPage })),
+);
+const TeacherInsightsPage = lazy(() =>
+  import('../school/F5Pages.jsx').then((m) => ({ default: m.TeacherInsightsPage })),
+);
+const TeacherReportCardsPage = lazy(() =>
+  import('../school/F5Pages.jsx').then((m) => ({ default: m.TeacherReportCardsPage })),
+);
+const TeacherResultsPage = lazy(() =>
+  import('../school/F5Pages.jsx').then((m) => ({ default: m.TeacherResultsPage })),
+);
+
+function DeferredTeacherPage({ component: Page }) {
+  return (
+    <Suspense fallback={<Spinner label="Loading academic workspace" />}>
+      <Page />
+    </Suspense>
+  );
+}
 
 function useLoad(loader, key = '') {
   const [state, setState] = useState({});
@@ -1171,10 +1186,13 @@ export function TeacherRoutes() {
       <Route path="students/:studentId" element={<TeacherStudentDetail />} />
       <Route path="attendance" element={<TeacherAttendance />} />
       <Route path="examinations" element={<TeacherExaminations />} />
-      <Route path="results" element={<TeacherResultsPage />} />
-      <Route path="report-cards" element={<TeacherReportCardsPage />} />
-      <Route path="analytics" element={<TeacherAnalyticsPage />} />
-      <Route path="insights" element={<TeacherInsightsPage />} />
+      <Route path="results" element={<DeferredTeacherPage component={TeacherResultsPage} />} />
+      <Route
+        path="report-cards"
+        element={<DeferredTeacherPage component={TeacherReportCardsPage} />}
+      />
+      <Route path="analytics" element={<DeferredTeacherPage component={TeacherAnalyticsPage} />} />
+      <Route path="insights" element={<DeferredTeacherPage component={TeacherInsightsPage} />} />
       <Route path="subjects" element={<TeacherSubjects />} />
       <Route path="settings" element={<AccountSettingsPage />} />
       <Route path="*" element={<TeacherDashboard />} />

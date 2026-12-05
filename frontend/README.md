@@ -17,7 +17,7 @@ School Admin and Teacher routes now provide examination setup and lifecycle acti
 
 The Chromium F5 smoke verifies individual and class drafts, switching students, disabling issuance for incomplete results, issuing a finalized complete result as School Admin, refreshed history, and both PDF downloads. The test checks downloaded PDF signatures. Synthetic downloads are labeled sample files. The B8 backend suite separately exercises the PDF renderer with synthetic records. Live database transactions, hosted delivery and enabled AI remain unverified.
 
-On 2026-12-06 frontend lint, formatting, all 44 unit tests, the production build, seven synthetic Chromium tests and two production landing tests passed. The F4 attendance authorization regressions passed. The F6 backlog records the 1,026.79 kB minified JavaScript chunk warning.
+F6.1 review on 2026-12-06 split public/auth/role workspaces by route and moved Recharts into a chart-only chunk. The largest minified chunk is now 443.76 kB (124.99 kB gzip), down from 1,026.79 kB (296.55 kB gzip). The main entry is 402.16 kB (124.17 kB gzip). Backend authorization and frontend/API contracts were reviewed; no verified backend integration defect was found in this offline pass. No live services were contacted. The production mock-mode guard has a regression test. See `docs/IMPLEMENTATION_PLAN.md` §9.12 for verification results and the F6.2 owner-assisted checklist.
 
 ## Local setup
 
@@ -26,6 +26,12 @@ On 2026-12-06 frontend lint, formatting, all 44 unit tests, the production build
 3. Run `npm run dev`.
 
 The development proxy forwards `/api` to `http://localhost:5000`; start the backend independently when testing real integration. Keep `VITE_ENABLE_MOCK_API=false` for real backend work. For an isolated synthetic visual/auth walkthrough only, set it to `true` in a local development `.env`; use `admin@classwise.invalid` and `DemoPassword!1`.
+
+## Verification and browser smoke tests
+
+Run `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm audit --audit-level=high` for the offline frontend checks. The audit requires access to the npm registry; record it as unavailable if the registry cannot be reached.
+
+Run `npm run test:e2e` and `npm run test:e2e:mock` for all browser smoke tests. On Windows, if Playwright hangs while shutting down a child server after the assertions pass, start the matching server separately and set `PLAYWRIGHT_EXTERNAL_SERVER=true` (production preview on port 4173) or `F2_EXTERNAL_SERVER=true` (synthetic Vite server on port 4174) for the test command. Stop the separately started server after the test process exits.
 
 ## F4 Teacher workspace
 

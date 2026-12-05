@@ -62,7 +62,7 @@ At each phase handoff, report files changed, actual non-Git checks, outstanding 
 | 9     | Report cards                            | 8, 7 for attendance summary         | Not started                                                                  |
 | 10    | Analytics and AI                        | 7, 8, 9 for reviewed report remarks | Not started                                                                  |
 | 11    | Responsive UI and accessibility polish  | 2–10                                | Not started                                                                  |
-| 12    | Final testing and authorized deployment | 1–11                                | Not started                                                                  |
+| 12    | Final testing and authorized deployment | 1–11                                | F6.1 offline review in progress; F6.2 live integration and deployment remain pending owner action |
 
 Implement progressively: earlier dashboards can show genuine empty/unavailable states for modules not yet integrated. Phase 11 is final polishing, not permission to postpone accessibility or responsive behavior in earlier phases. Phase 12 is final testing, not the first time tests are written.
 
@@ -446,6 +446,57 @@ Files: `backend/src/modules/teacher/teacher.repository.js`, `backend/src/modules
 - [ ] F6 follow-up: the production JavaScript chunk is 1,026.79 kB minified (296.55 kB gzip), above Vite's 500 kB warning threshold. Database-backed integration and enabled provider behavior remain unverified.
 
 Files: `frontend/src/pages/school/F5Pages.jsx`, F5 route/navigation wiring, `frontend/src/services/academicApi.js`, shared API client blob support, synthetic F5 mock transport, unit tests, `frontend/e2e/f5.spec.js`, and frontend README. No backend, environment file, dependency, live data, email, deployment or Git operation was performed. Suggested owner commit after verification: `feat(frontend): add academic examination and reporting workflows`.
+
+## 9.12 F6.1 application quality, security and performance review (2026-12-06)
+
+- [x] Reviewed the project instructions/specifications, API contract, application route boundaries, shared API client, F5 frontend workflows and the backend authentication, tenant, role, assignment, attendance, examination, report-card, email and AI route boundaries. Frontend API wrappers align with the documented `/api` paths and request shapes. No verified integration or backend authorization defect requiring a behavior change was found in this offline pass. Protected mutations have exact-Origin and CSRF checks; tenant IDs come from authenticated principals; repositories scope records by tenant; teacher access is assignment-checked; official report issuance and mark corrections require School Admin. No live database or external provider was used.
+- [x] Added route-based lazy loading for public, auth, Super Admin, School Admin, Teacher and dashboard modules, with route loading fallbacks. Split the Recharts charts into an on-demand chunk. The largest JavaScript chunk fell from 1,026.79 kB minified / 296.55 kB gzip to 443.76 kB / 124.99 kB. The main entry is 402.16 kB / 124.17 kB. The examination/report workflow chunk is 46.35 kB / 10.43 kB. No warning threshold was raised and no dependency was added.
+- [x] Added an explicit regression test for production rejection of mock API mode. Fixed the lazy recovery-page test to wait for the page before interaction; frontend unit tests now pass without React `act(...)` warnings. Reviewed the large F5 module and extracted the chart code where this reduces initial route payload without broad refactoring.
+- [x] Backend lint passed; backend test suite passed (95 passed, 1 existing todo). Frontend lint and `format:check` passed; all 46 frontend tests passed. Production build passed with no chunk-size warning.
+- [x] All Chromium tests passed with clean exit using separately managed servers: 7 synthetic F2–F5 tests and 2 production landing/mobile tests. Added Playwright external-server options so Windows does not leave managed child servers hanging after assertions complete.
+- [ ] Frontend and backend npm security audits were attempted. Both failed because the npm audit registry endpoint could not be reached; dependency vulnerability status is unverified. Retry when registry access is available.
+- [x] Production mock-mode rejection verified: `VITE_ENABLE_MOCK_API=true npm run build` failed in `vite.config.js` with the explicit message “VITE_ENABLE_MOCK_API must be false for production builds.” The normal production build was rerun afterward and passed. The `createAppConfig` guard also has direct regression tests.
+- [x] No local `.env` was opened or changed, and no Git command, live mutation, email, Gemini call, deployment or paid service was used.
+- [ ] The previously reported MongoDB credential exposure remains a live-integration blocker until the owner rotates the exposed credential, verifies it is no longer valid, and configures a new least-privilege credential privately. Live Atlas indexes/transactions, hosted cookie/proxy behavior, SMTP delivery, and Gemini access also remain unverified. The in-memory rate limiter and disabled proxy trust need deployment-specific review before hosting.
+
+### F6.2 owner-assisted live integration checklist (prepared only)
+
+Do not create live fixtures or begin these steps automatically. Use only two fictional schools, synthetic staff/student details and dates within the authorized test session. Keep credentials in private environment settings, never in chat, source, screenshots, browser output or test records.
+
+**Owner prerequisites and approvals**
+
+1. Rotate the MongoDB credential previously reported exposed; remove/revoke the old credential and confirm it no longer authenticates. Configure a new least-privilege application user privately. Confirm the Atlas project/cluster, TLS, database name, network access restrictions, backup expectations and intended isolated test database. Do not share the URI.
+2. Confirm the Node/runtime versions and private `APP_ORIGIN`, `JWT_SECRET`, cookie security settings, MongoDB URI and optional email/AI settings match `DEPLOYMENT.md`. Confirm the real frontend origin and proxy preserve cookies, Origin and CSRF headers. Keep production AI disabled until separately approved.
+3. Before any index setup, inspect the isolated database's current collections/indexes and conflicts. The owner approves any index initialization or repair; no automatic index creation or data removal. Verify unique tenant/email, activation token, session, attendance, marks, enrollment, examination and report-card indexes against `DATABASE_DESIGN.md` and `API_CONTRACT.md`.
+4. Explicitly approve each external side effect before it occurs: database writes/fixture creation, sending a synthetic Gmail SMTP message, a Gemini API call, index creation/repair, hosting changes or deployment. Use separate approvals for production actions; this checklist authorizes none of them.
+
+**Synthetic test records**
+
+- School A: `CW-TEST-A`, “Classwise Synthetic School A”; School B: `CW-TEST-B`, “Classwise Synthetic School B”. Use owner-controlled test inboxes only where actual delivery has been separately approved.
+- Create one School Admin and two Teachers per school (one class teacher and one subject teacher), using distinct synthetic email addresses. Do not use personal passwords or real staff accounts.
+- Create one active academic session per school, one class/section and two subjects; assign class-teacher and subject-teacher permissions with explicit effective dates.
+- Create two synthetic students per class with unique synthetic admission IDs, enrollments and roll numbers. Use no real identifiers, names or records.
+
+**Execution and evidence**
+
+1. Verify database health and documented indexes without exposing connection details. Confirm API readiness is `200` only when connected and gives no database diagnostics.
+2. Verify login, session restoration, refresh, logout, activation, forgot-password acknowledgement, reset and password change. Confirm exact-Origin checks, cookie attributes, CSRF header behavior, disabled-account/suspended-school rejection and that token values never appear in API JSON/logs. Actual SMTP delivery is a distinct approved test; inspect the API's `activation.delivered` result and confirm failed delivery never claims success.
+3. Register both schools, provision each School Admin, activate approved synthetic accounts, then check school suspension/reactivation and session revocation. Confirm Super Admin has platform operations without routine access to academic records.
+4. Create sessions, classes, subjects and class/subject teacher assignments. Verify teachers cannot create or edit School Admin-owned structure. Check dates and assignment effective windows.
+5. Register/enroll synthetic students; verify search, duplicate admission rejection, transfer history and same-school ownership checks.
+6. Record attendance as class teacher, submit it, verify read-only behavior, then make an approved reasoned School-Admin correction. Confirm missing records stay distinct from absence and duplicate attendance is rejected.
+7. Create an examination and weighted subject maxima. Enter zero, ordinary, missing and separately absent marks; verify bounds, assignment checks, duplicate rejection and revision conflicts. Finalize only complete results and verify finalized results cannot be silently changed.
+8. Generate an authorized draft, verify incomplete results cannot become official, issue an official report as School Admin, download and open the PDF, then verify the stored snapshot and authorized history. Test denial for another tenant and unauthorized teacher; verify download responses are private/no-store.
+9. Optionally test Gemini only after the owner configures an approved free-tier model/key privately and explicitly authorizes a call. Use synthetic indicators only; confirm identifiers/raw records are not sent, disabled/quota/error behavior is truthful, and generated remarks require human review before issuance.
+10. Attempt cross-school direct IDs, altered filters, unauthorized role actions and unassigned class/subject actions for attendance, students, examinations, marks, analytics, insights and reports. Confirm backend denials, not just hidden controls. Save sanitized status codes/assertions only.
+
+Keep this checklist as a plan. F6.2 is not started; update this plan only with owner-authorized results after the live checks are performed.
+
+### Verification rerun notes
+
+- Chromium clean exit: 7 synthetic tests and 2 production tests passed.
+- Production mock-mode check: production build rejected the enabled mock flag; normal build restored and passed.
+- Pending: npm audit results after registry access is restored.
 
 ## 10. First Codex task
 

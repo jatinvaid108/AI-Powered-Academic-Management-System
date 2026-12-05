@@ -1,5 +1,9 @@
 # Classwise backend foundation
 
+## F6.1 offline security review (2026-12-06)
+
+The backend route review found no verified contract/security defect requiring a code change. Protected writes use exact-Origin and CSRF checks; role checks sit on the API routes; tenant scope is taken from the authenticated principal and supplied to tenant-scoped repository queries. Teacher attendance, examination and report access have assignment checks; official report issuance and mark corrections are School-Admin-only. Existing regression suites passed in this review. These source and isolated-test results do not establish live database indexes/transactions, hosted proxy behavior, SMTP delivery, or Gemini account access. Rate limiting remains process-local and proxy trust remains disabled pending deployment validation. See `docs/IMPLEMENTATION_PLAN.md` §9.12 for the owner-assisted F6.2 checklist and the credential-rotation prerequisite.
+
 Requires Node.js 24.x and npm. From `backend/`, run `npm ci` to install the locked dependencies. B10.2 verified the current lockfile, full test suite and lint with Node 24.23.0 and npm 11.21.3.
 
 Copy `.env.example` to `.env` only if `.env` does not already exist. Configure `MONGODB_URI` privately with a URI for an authorized, isolated database and `JWT_SECRET` with a privately generated high-entropy secret of at least 32 characters. Set `APP_ORIGIN` to the exact browser origin, without a trailing slash. `NODE_ENV` and `APP_ENV` are required. Authentication additionally validates `JWT_ISSUER`, `JWT_AUDIENCE`, the fixed `ACCESS_TOKEN_TTL_SECONDS=900`, fixed `REFRESH_SESSION_TTL_DAYS=7`, and `BCRYPT_ROUNDS`. `EMAIL_PROVIDER` defaults to `disabled`; SMTP fields are required only when it is `smtp`. `PORT`, `LOG_LEVEL` and `AI_PROVIDER` have defaults; `AI_MODEL` and `AI_API_KEY` are conditionally required when a provider other than `disabled` or `mock` is configured. Do not paste secrets into chat, logs or documentation.

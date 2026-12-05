@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button.jsx';
 import { DataTable, Pagination } from '../../components/ui/DataTable.jsx';
@@ -31,7 +31,31 @@ import {
 import { AttendancePage } from './AttendancePage.jsx';
 import styles from '../platform/platform.module.css';
 import schoolStyles from './school.module.css';
-import { AnalyticsPage, ExaminationsPage, InsightsPage, ReportCardsPage } from './F5Pages.jsx';
+
+const ExaminationsPage = lazy(() =>
+  import('./F5Pages.jsx').then((m) => ({ default: m.ExaminationsPage })),
+);
+const ReportCardsPage = lazy(() =>
+  import('./F5Pages.jsx').then((m) => ({ default: m.ReportCardsPage })),
+);
+const AnalyticsPage = lazy(() =>
+  import('./F5Pages.jsx').then((m) => ({ default: m.AnalyticsPage })),
+);
+const InsightsPage = lazy(() => import('./F5Pages.jsx').then((m) => ({ default: m.InsightsPage })));
+
+function DeferredAcademicPage({ component: Page }) {
+  return (
+    <Suspense
+      fallback={
+        <div role="status" aria-live="polite">
+          Loading academic workspace…
+        </div>
+      }
+    >
+      <Page />
+    </Suspense>
+  );
+}
 
 function useActions(reload) {
   const [action, setAction] = useState(null);
@@ -669,10 +693,13 @@ export function SchoolRoutes() {
           />
         ))}
         <Route path="attendance" element={<AttendancePage />} />
-        <Route path="examinations" element={<ExaminationsPage />} />
-        <Route path="report-cards" element={<ReportCardsPage />} />
-        <Route path="analytics" element={<AnalyticsPage />} />
-        <Route path="insights" element={<InsightsPage />} />
+        <Route
+          path="examinations"
+          element={<DeferredAcademicPage component={ExaminationsPage} />}
+        />
+        <Route path="report-cards" element={<DeferredAcademicPage component={ReportCardsPage} />} />
+        <Route path="analytics" element={<DeferredAcademicPage component={AnalyticsPage} />} />
+        <Route path="insights" element={<DeferredAcademicPage component={InsightsPage} />} />
         <Route
           path="*"
           element={

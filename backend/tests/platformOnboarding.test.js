@@ -56,7 +56,7 @@ describe('B4 School Admin provisioning and demo inbox', () => {
     const { instance, repository } = app({ activationDelivery });
     const response = await protectedMutation(instance, `/api/platform/schools/${schoolId}/admins`, 'post').send({ name: ' Admin User ', email: 'ADMIN@example.invalid' });
     expect(response.status).toBe(201);
-    expect(response.body).toEqual(expect.objectContaining({ admin: expect.objectContaining({ status: 'INVITED', email: 'admin@example.invalid' }), activation: { delivered: false, mode: 'test' } }));
+    expect(response.body).toEqual(expect.objectContaining({ admin: expect.objectContaining({ status: 'INVITED', email: 'admin@example.invalid' }), activation: { delivered: false, mode: 'test', acceptedByProvider: false, deliveryStatus: 'not_sent_or_unavailable' } }));
     expect(JSON.stringify(response.body)).not.toContain(deliveries[0].token);
     expect(deliveries[0].token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(repository.createSchoolAdmin).toHaveBeenCalledWith(expect.objectContaining({ schoolId, name: 'Admin User', email: 'ADMIN@example.invalid', actorId: schoolId, activationTokenDigest: expect.stringMatching(/^[a-f0-9]{64}$/), activationExpiresAt: expect.any(Date) }));

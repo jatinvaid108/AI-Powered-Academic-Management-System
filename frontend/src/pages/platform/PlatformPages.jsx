@@ -185,8 +185,8 @@ function ConfirmAction({ action, onClose, onDone }) {
     try {
       const result = await action.run();
       const notice = result.activation
-        ? result.activation.delivered
-          ? 'Activation delivery reported by the configured channel.'
+        ? result.activation.acceptedByProvider
+          ? 'Gmail accepted the activation email for processing. Inbox delivery is not confirmed.'
           : 'Activation recorded. No email was sent; delivery is disabled or unavailable.'
         : 'Change saved.';
       onDone(notice);
@@ -730,8 +730,8 @@ export function SchoolAdmins() {
             onSaved={(data) => {
               setProvisioning(false);
               complete(
-                data.activation.delivered
-                  ? 'Account provisioned. Activation delivery reported by the configured channel.'
+                data.activation.acceptedByProvider
+                  ? 'Account provisioned. Gmail accepted the activation email for processing. Inbox delivery is not confirmed.'
                   : 'Account provisioned. No activation email was sent; delivery is disabled or unavailable.',
               );
             }}

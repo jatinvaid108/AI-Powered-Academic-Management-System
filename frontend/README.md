@@ -127,7 +127,7 @@ Super Admin routes:
 
 All use the centralized real `/api/platform` and `/api/auth` contracts. There are no Super Admin academic-record, billing, tenant-deletion, public signup or student/parent routes. Empty, loading and retryable error states use shared components. Modals trap focus, restore it on close, support Escape, and prevent dismissal while mutations are pending.
 
-Backend limitations are reflected in the UI: an existing contact email cannot be cleared through the current schema; leave it blank to retain it. Disabled account responses do not expose activation/password eligibility, so restoration offers clearly labeled activated/unactivated actions and lets the server validate the selected transition. Only an invited account can reissue activation. An invite recorded with `activation.delivered=false` is explicitly reported as unsent; raw activation tokens are never shown.
+Backend limitations are reflected in the UI: an existing contact email cannot be cleared through the current schema; leave it blank to retain it. Disabled account responses do not expose activation/password eligibility, so restoration offers clearly labeled activated/unactivated actions and lets the server validate the selected transition. Only an invited account can reissue activation. An invite with no provider acceptance is reported as unsent; Gmail acceptance is described as accepted for processing, not confirmed inbox delivery. Raw activation tokens are never shown.
 
 ### Synthetic verification
 

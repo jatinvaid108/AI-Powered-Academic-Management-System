@@ -230,8 +230,8 @@ export function ActionDialog({ action, onClose, onComplete }) {
     const result = await action.run(body);
     onComplete(
       result?.activation
-        ? result.activation.delivered
-          ? 'Activation delivery reported by the configured channel.'
+        ? result.activation.acceptedByProvider
+          ? 'Gmail accepted the activation email for processing. Inbox delivery is not confirmed.'
           : 'Account activation recorded. No email was sent; delivery is disabled or unavailable.'
         : 'Change saved.',
     );

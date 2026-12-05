@@ -4,6 +4,7 @@ import { requireSameOrigin, requireCsrf } from '../../middleware/auth.js';
 import { z } from 'zod';
 import { AuthError } from '../auth/authErrors.js';
 import { digestOpaqueToken, generateOpaqueToken } from '../auth/tokens.js';
+import { summarizeActivationDelivery } from '../auth/emailDelivery.js';
 
 const idSchema = z.string().regex(/^[a-fA-F0-9]{24}$/);
 const schoolFields = { name: z.string().trim().min(1).max(160), contactEmail: z.string().trim().email().max(254).optional(), contactName: z.string().trim().max(120).optional(), timezone: z.string().trim().max(100).optional() };
@@ -65,7 +66,7 @@ export function createPlatformRouter({ authService, repository, origin, activati
       const admin = await repository.createSchoolAdmin({ schoolId: parse(idSchema, req.params.id), ...body, activationTokenDigest: digestOpaqueToken(rawToken), activationExpiresAt: expiresAt, actorId: req.auth.user._id });
       if (!admin) throw missing();
       const activation = await activationDelivery.sendActivation({ user: { id: String(admin._id), name: admin.name, email: admin.email, role: admin.role, schoolId: String(admin.schoolId) }, token: rawToken, expiresAt });
-      return res.status(201).json({ admin, activation: { delivered: Boolean(activation?.delivered), mode: activation?.mode ?? 'disabled' } });
+      return res.status(201).json({ admin, activation: summarizeActivationDelivery(activation) });
     } catch (error) { return fail(error, next, 'DUPLICATE_ACCOUNT'); }
   });
   router.post('/schools/:schoolId/admins/:adminId/reissue-activation', requireSameOrigin(origin), requireCsrf(authService), async (req, res, next) => {
@@ -76,7 +77,7 @@ export function createPlatformRouter({ authService, repository, origin, activati
       const admin = await repository.reissueActivation({ schoolId, adminId: parse(idSchema, req.params.adminId), activationTokenDigest: digestOpaqueToken(rawToken), activationExpiresAt: expiresAt, actorId: req.auth.user._id });
       if (!admin) throw new AuthError('INVALID_TRANSITION', 409, 'Activation can only be reissued to an invited School Admin');
       const activation = await activationDelivery.sendActivation({ user: { id: String(admin._id), name: admin.name, email: admin.email, role: admin.role, schoolId: String(admin.schoolId) }, token: rawToken, expiresAt });
-      return res.json({ admin, activation: { delivered: Boolean(activation?.delivered), mode: activation?.mode ?? 'disabled' } });
+      return res.json({ admin, activation: summarizeActivationDelivery(activation) });
     } catch (error) { return fail(error, next); }
   });
   router.patch('/schools/:schoolId/admins/:adminId/status', requireSameOrigin(origin), requireCsrf(authService), async (req, res, next) => {

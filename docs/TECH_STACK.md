@@ -55,7 +55,7 @@ Prefer a small, understandable dependency set. Do not introduce enterprise infra
 | Security middleware | Helmet, CORS, express-rate-limit, cookie-parser (if cookie transport is selected) | Proposed default | Headers, origin controls, rate limiting and cookie parsing |
 | AI | External LLM API | Established; provider open | Human-reviewed insights and draft remarks |
 | PDF reports | PDFKit | Established | Server-side PDF report-card generation |
-| Email | Nodemailer or approved provider adapter | Proposed, provider open | Account recovery/invitations, if applicable to approved workflows |
+| Email | Gmail API over HTTPS with native Node.js `fetch` | Owner-selected provider | Activation invitations, reissue and password recovery; disabled/mock modes remain available |
 | Logging | Structured server logger (Pino proposed) | Proposed default | Operational diagnostics without sensitive records |
 | Unit/integration tests | Vitest, React Testing Library, Supertest | Proposed default | Frontend, domain and HTTP tests |
 | End-to-end tests | Playwright | Proposed default | Critical browser workflows and UI checks |
@@ -202,7 +202,7 @@ Use a fake/mock adapter with synthetic fixtures for local development and automa
 
 **PDFKit** generates report cards on the server from approved authorized data and deterministic calculations. Reuse document templates and licensed fonts. Handle pagination and long labels, and test output with synthetic records. Verify access at generation and download, avoid public predictable file URLs, and avoid logging report contents. Prefer streaming PDFs where practical; generate PDFs on demand from authorized records or immutable issued snapshots as defined in the feature/database specifications. Render storage is ephemeral; do not use it as persistent report storage. Distinguish draft preview from official issue and follow the staff-controlled distribution workflow; student self-service downloads are deferred. Do not choose a second PDF library or cloud storage service without need.
 
-Email delivery, if necessary for approved invitation, password recovery or demo-contact workflows, can use a Nodemailer SMTP adapter or an approved transactional provider. This is not a parent messaging platform. The SMTP/provider, sender identity, templates and email deliverability are open; mock delivery locally until configured. Do not add SMS or WhatsApp integration by default.
+Transactional email for approved account activation, invitation reissue and password recovery uses the Gmail API over HTTPS with OAuth 2.0. Request only `https://www.googleapis.com/auth/gmail.send`; do not request inbox read or modify scopes. Node's native `fetch` avoids an email SDK dependency. Construct UTF-8 multipart MIME from approved templates, base64url encode it, bound request timeouts and never retry ambiguous send failures. Gmail API acceptance is not confirmation of inbox delivery. Keep disabled/mock modes for tests and environments awaiting owner verification. Do not add SMS, WhatsApp or parent messaging.
 
 ## 10. Tooling, repository and dependencies
 
@@ -264,7 +264,6 @@ Use Git/GitHub for owner-controlled versioning and npm for dependencies. The own
 | `cookie-parser` | Backend, conditional | Cookie parsing if the approved auth design needs it |
 | `pdfkit` | Backend | Reports |
 | `pino` | Backend | Structured logs; redact sensitive fields |
-| `nodemailer` | Backend, conditional | SMTP adapter if chosen |
 | `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`, `supertest`, `@playwright/test`, `eslint`, `prettier` | Appropriate development packages | Tests and quality tooling |
 
 Native Node.js `fetch`, environment loading and watch capabilities may reduce dependencies. No separate HTTP client, date utility, state framework, component framework or email SDK is mandatory. Check maintained alternatives, licenses, peer dependencies, package provenance and security advisories before installing. Never install every candidate package simply because it is listed.
@@ -299,7 +298,8 @@ Configuration names below follow `DEPLOYMENT.md`; exact authentication/AI adapte
 | `APP_ENV`, `LOG_LEVEL` | Backend | Proposed environment safety guard and optional log level; redact secrets |
 | `AI_PROVIDER`, `AI_MODEL` | Backend | Selected provider and model, when configured |
 | `AI_API_KEY` | Backend, secret | Provider credential, when configured |
-| `SMTP_*` or provider settings | Backend, secrets where applicable | Optional email adapter |
+| `EMAIL_PROVIDER`, `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS`, `EMAIL_TIMEOUT_MS` | Backend | Gmail API delivery mode, sender and bounded timeout |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Backend, secret | OAuth credentials for the sender account; never expose in frontend |
 
 Local setup: Node/npm, separate frontend and backend dev processes, isolated local/test MongoDB or approved Atlas development database, mock AI and email. Selected deployment targets: Netlify Free (frontend), Render Free (backend) and MongoDB Atlas M0 Free (database). Target zero additional service fees within verified quotas. Keep backend secrets in Render and only public build-time frontend configuration in Netlify. Use the proposed local Vite proxy and production Netlify `/api` proxy only after validating forwarding, cookies, CSRF, private response caching, PDF downloads and Render cold-start/timeout behavior. Do not assume cross-site cookies work or weaken authentication if the proxy fails. Actual URLs, region, account-specific limits, backup schedule, CI/CD settings and email/AI provider details remain open; follow `DEPLOYMENT.md`. Do not provision or deploy resources without owner authorization.
 
@@ -368,7 +368,7 @@ Core compatibility/release sources checked 2026-12-04:
 Implementation references (consult current guides before adopting packages):
 
 - [React Router](https://reactrouter.com/) · [React Hook Form](https://react-hook-form.com/) · [Zod](https://zod.dev/) · [Recharts](https://recharts.org/) · [Lucide](https://lucide.dev/)
-- [MongoDB documentation](https://www.mongodb.com/docs/) · [PDFKit](https://pdfkit.org/) · [Nodemailer](https://nodemailer.com/)
+- [MongoDB documentation](https://www.mongodb.com/docs/) · [PDFKit](https://pdfkit.org/) · [Gmail API scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
 - [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) · [Express security best practices](https://expressjs.com/en/advanced/best-practice-security.html)
 - [Vitest](https://vitest.dev/) · [Testing Library](https://testing-library.com/) · [Playwright](https://playwright.dev/) · [ESLint](https://eslint.org/) · [npm documentation](https://docs.npmjs.com/)
 

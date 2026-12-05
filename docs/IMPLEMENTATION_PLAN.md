@@ -399,15 +399,11 @@ Files: new `frontend/src/pages/school/` workflow components/schemas/styles/tests
 
 The owner retains Git staging/commit duties and should privately verify ignored/tracked/staged files before committing, as described in the preceding handoff. No Git state is claimed. Next proposed task is F4 Teacher frontend, only after owner authorization; it has not started.
 
-## 9.7 Local SMTP email integration (2026-12-05)
+## 9.7 Transactional email workflows foundation (2026-12-05)
 
-- [x] Add Nodemailer as a backend production dependency and implement provider-independent activation/recovery delivery for `disabled`, `mock` and SMTP modes. Local Gmail SMTP configuration remains owner-private; no live SMTP request was made.
-- [x] Deliver School Admin/Teacher activation and reissue invitations, forgot-password and password-reset messages through the adapter. Preserve existing token digests, expiry, single-use rules and generic recovery acknowledgement. Link URLs use validated `APP_ORIGIN` with `/activate` and `/reset-password` routes.
-- [x] Add branded HTML/plain-text templates, conditional SMTP config validation, bounded transport timeouts, non-disclosing failed-delivery outcomes, focused template/config/delivery tests and owner-run connection/test-mail instructions.
-- [x] Backend lint passed; backend tests passed (84 passed, 1 existing todo); `npm audit --omit=dev --audit-level=high` reported zero vulnerabilities. No SMTP message, live database mutation, deployment or credential read was performed.
-- [ ] Owner may separately run the documented SMTP connectivity check and, after explicitly authorizing a real message, a synthetic email test. Gmail API replacement is a pre-Render task. F4 has not started.
-
-Files: `backend/src/modules/auth/emailDelivery.js`, `emailTemplates.js`, environment validation, backend startup wiring, `.env.example`, package manifest/lockfile, focused config/delivery tests, backend README, deployment settings reference and this handoff. Suggested owner commit: `feat(backend): add local SMTP transactional email delivery`.
+- [x] Add provider-independent activation/recovery delivery for `disabled` and `mock` modes and preserve School Admin/Teacher activation, invitation reissue, forgot-password and password-reset workflows.
+- [x] Add branded HTML/plain-text templates, preserve token digests, expiry and single-use rules, generic recovery responses, and validated `APP_ORIGIN` links.
+- [x] The initial local delivery provider was replaced by the owner-selected Gmail API integration in §9.13.
 
 ## 9.8 CSRF integration correction (2026-12-05)
 
@@ -481,7 +477,7 @@ Do not create live fixtures or begin these steps automatically. Use only two fic
 **Execution and evidence**
 
 1. Verify database health and documented indexes without exposing connection details. Confirm API readiness is `200` only when connected and gives no database diagnostics.
-2. Verify login, session restoration, refresh, logout, activation, forgot-password acknowledgement, reset and password change. Confirm exact-Origin checks, cookie attributes, CSRF header behavior, disabled-account/suspended-school rejection and that token values never appear in API JSON/logs. Actual SMTP delivery is a distinct approved test; inspect the API's `activation.delivered` result and confirm failed delivery never claims success.
+2. Verify login, session restoration, refresh, logout, activation, forgot-password acknowledgement, reset and password change. Confirm exact-Origin checks, cookie attributes, CSRF header behavior, disabled-account/suspended-school rejection and that token values never appear in API JSON/logs. Gmail acceptance testing is a separate owner-authorized action; inspect the `activation.delivered` result and never treat it as proof of inbox delivery.
 3. Register both schools, provision each School Admin, activate approved synthetic accounts, then check school suspension/reactivation and session revocation. Confirm Super Admin has platform operations without routine access to academic records.
 4. Create sessions, classes, subjects and class/subject teacher assignments. Verify teachers cannot create or edit School Admin-owned structure. Check dates and assignment effective windows.
 5. Register/enroll synthetic students; verify search, duplicate admission rejection, transfer history and same-school ownership checks.
@@ -498,8 +494,18 @@ Keep this checklist as a plan. F6.2 live integration is not started; update this
 - [x] Updated the root ignore policy to ignore all `.env` and `.env.*` files, including `.env.example`, while preserving local files. Updated AGENTS guidance and documented owner-run checks/untracking commands; no Git command was run.
 - [x] Added `netlify.toml` for frontend production build, API proxy before SPA fallback, Node 24.23.0 and `/api` public base; added targeted config assertions. Existing centralized API client and production mock rejection remain unchanged.
 - [x] Reviewed backend startup, Node engine, health readiness, MongoDB behavior, Origin/CSRF, Secure cookies, private cache headers and process-local rate limiting. Kept proxy trust disabled because hosted forwarding attribution has not been verified; documented this constraint and smoke checks.
-- [x] Updated deployment procedures for exact Render/Netlify settings, sanitized hosted variable inventory, owner-only branch workflow, Gmail API/OAuth requirements, Atlas network/index preservation, rollout order, hosted tests, rollback and beta limitations. Gmail API provider implementation is the next dedicated coding step; SMTP remains for local use.
-- [ ] Pending checks: hosted Netlify-to-Render forwarding of multiple Set-Cookie headers, Origin/CSRF, refresh/logout, cache policy, Atlas access/index state, Gmail API implementation/delivery, Gemini account behavior, and npm audits after registry access returns.
+- [x] Updated deployment procedures for exact Render/Netlify settings, sanitized hosted variable inventory, owner-only branch workflow, Gmail API/OAuth requirements, Atlas network/index preservation, rollout order, hosted tests, rollback and beta limitations.
+- [ ] Pending checks: hosted Netlify-to-Render forwarding of multiple Set-Cookie headers, Origin/CSRF, refresh/logout, cache policy, Atlas access/index state, owner Gmail connectivity/message acceptance, Gemini account behavior, and dependency audit.
+
+## 9.13 D2 Gmail API and OAuth 2.0 integration (2026-12-06)
+
+- [x] Replace the former transport with native-fetch OAuth refresh-token exchange and Gmail `users.messages.send`; request only `gmail.send`, cache access tokens, coalesce concurrent refreshes, bound requests and avoid retrying ambiguous sends.
+- [x] Build UTF-8 multipart MIME, base64url encode, preserve the branded activation/recovery templates and wire all existing account activation, invitation reissue and recovery flows through the adapter. Report Gmail API acceptance separately from confirmed inbox delivery.
+- [x] Remove the former transport dependency and configuration; retain disabled/mock adapters. Add sanitized `.env.example`, Gmail connectivity and synthetic-message owner commands, and update README/deployment/stack documentation including the seven-day OAuth Testing limitation.
+- [x] Backend lint passed; full backend suite passed (97 passed, 1 existing todo). Targeted mocked cases cover token refresh/cache/expiry/concurrency, MIME/base64url, accepted sends, send timeout without retry, OAuth credential/revocation errors, quota errors and bounded transient token retry. Existing activation/recovery integration tests passed.
+- [ ] `npm audit --omit=dev --audit-level=high` was attempted but the npm registry audit endpoint returned an error, so security audit status is unverified. No OAuth exchange or email send was performed. Owner must run connectivity and the separately authorized synthetic test, then publish/verify OAuth consent for persistent Render use and configure the listed secrets.
+
+Files: Gmail adapter/config/tests and owner-run scripts; backend `.env.example`, package manifest/lockfile, platform/admin API response mapping, concise activation status UI text, backend/frontend README and API/deployment/stack documentation. Suggested owner commit: `feat(backend): migrate transactional email to Gmail API`.
 - [x] No `.env` file was accessed or changed; no Git commands, live DB actions, external email, Gemini calls, deployment, paid services or unrelated feature work occurred.
 - [x] Local verification: Node `v24.23.0` / npm `11.21.3`; backend and frontend lint passed; frontend production build passed; both Netlify configuration assertions passed; offline index-plan rendering completed. Frontend/backend production npm audits were retried and both failed at the npm registry audit endpoint, so vulnerability status remains unknown.
 

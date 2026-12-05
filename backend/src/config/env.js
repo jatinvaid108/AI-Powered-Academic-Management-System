@@ -19,14 +19,11 @@ const schema = z.object({
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().refine((value) => value === 900, 'Must be 900 seconds').default(900),
   REFRESH_SESSION_TTL_DAYS: z.coerce.number().int().refine((value) => value === 7, 'Must be 7 days').default(7),
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
-  EMAIL_PROVIDER: z.enum(['disabled', 'mock', 'smtp']).optional(),
-  EMAIL_DELIVERY_MODE: z.enum(['disabled', 'mock']).optional(),
-  SMTP_HOST: z.string().min(1).max(255).optional(),
-  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
-  SMTP_SECURE: z.enum(['true', 'false']).optional().transform((value) => value === 'true'),
-  SMTP_USER: z.string().min(1).optional(),
-  SMTP_PASS: z.string().min(1).optional(),
-  SMTP_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000),
+  EMAIL_PROVIDER: z.enum(['disabled', 'mock', 'gmail']).optional(),
+  GMAIL_CLIENT_ID: z.string().min(1).optional(),
+  GMAIL_CLIENT_SECRET: z.string().min(1).optional(),
+  GMAIL_REFRESH_TOKEN: z.string().min(1).optional(),
+  EMAIL_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000),
   EMAIL_FROM_NAME: z.string().min(1).max(100).optional(),
   EMAIL_FROM_ADDRESS: z.string().email().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -44,13 +41,10 @@ const schema = z.object({
     try { return loadInsightPolicy(value); } catch (error) { context.addIssue({ code: 'custom', message: error.message }); return z.NEVER; }
   }),
 }).superRefine((value, context) => {
-  const provider = value.EMAIL_PROVIDER ?? value.EMAIL_DELIVERY_MODE ?? 'disabled';
-  if (value.EMAIL_PROVIDER && value.EMAIL_DELIVERY_MODE && value.EMAIL_PROVIDER !== value.EMAIL_DELIVERY_MODE && value.EMAIL_DELIVERY_MODE !== 'disabled') {
-    context.addIssue({ code: 'custom', path: ['EMAIL_DELIVERY_MODE'], message: 'Conflicts with EMAIL_PROVIDER' });
-  }
-  if (provider === 'smtp') {
-    for (const field of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'EMAIL_FROM_NAME', 'EMAIL_FROM_ADDRESS']) {
-      if (value[field] === undefined || value[field] === '') context.addIssue({ code: 'custom', path: [field], message: 'Required when SMTP email is enabled' });
+  const provider = value.EMAIL_PROVIDER ?? 'disabled';
+  if (provider === 'gmail') {
+    for (const field of ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN', 'EMAIL_FROM_NAME', 'EMAIL_FROM_ADDRESS']) {
+      if (value[field] === undefined || value[field] === '') context.addIssue({ code: 'custom', path: [field], message: 'Required when Gmail email is enabled' });
     }
   }
   if (value.AI_PROVIDER === 'mock' && value.AI_API_KEY) context.addIssue({ code: 'custom', path: ['AI_API_KEY'], message: 'Mock mode does not use an API key' });
@@ -67,6 +61,6 @@ export function loadConfig(env = process.env) {
     throw new Error(`Invalid or missing configuration: ${fields}`);
   }
   const config = result.data;
-  config.EMAIL_PROVIDER = config.EMAIL_PROVIDER ?? config.EMAIL_DELIVERY_MODE ?? 'disabled';
+  config.EMAIL_PROVIDER = config.EMAIL_PROVIDER ?? 'disabled';
   return config;
 }

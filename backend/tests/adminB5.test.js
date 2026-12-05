@@ -61,7 +61,7 @@ describe('B5 School Admin APIs', () => {
     const { instance, repo } = app({ activationDelivery: { async sendActivation(message) { deliveries.push(message); return { delivered: false, mode: 'test' }; } } });
     const created = await mutation(instance, 'post', '/api/admin/teachers').send({ name: 'Demo Teacher', email: 'teacher@example.invalid' });
     expect(created.status).toBe(201);
-    expect(created.body.activation).toEqual({ delivered: false, mode: 'test' });
+    expect(created.body.activation).toEqual({ delivered: false, mode: 'test', acceptedByProvider: false, deliveryStatus: 'not_sent_or_unavailable' });
     expect(JSON.stringify(created.body)).not.toContain(deliveries[0].token);
     expect(repo.createTeacher).toHaveBeenCalledWith(expect.objectContaining({ schoolId: schoolA, activationTokenDigest: expect.stringMatching(/^[a-f0-9]{64}$/) }));
     expect((await mutation(instance, 'patch', `/api/admin/teachers/${recordId}/status`).send({ status: 'ACTIVE' })).status).toBe(200);
